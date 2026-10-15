@@ -153,14 +153,18 @@ export interface Worker {
   updatedAt: string;
 }
 
-interface WorkerSpawnPlacementInput {
+interface WorkerSpawnOptions {
   displayName?: string;
   spawnNearWorkerIds?: string[];
+  /** Avatar for the new Character; overrides any shortcut Avatar and must be available. */
+  avatarType?: AvatarType;
+  /** Initial prompt, passed to the runtime command as its final argument. */
+  prompt?: string;
 }
 
 export type WorkerSpawnInput =
-  | ({ shortcutIndex: number } & WorkerSpawnPlacementInput)
-  | ({ projectId: string; runtimeId: string; command?: string[] } & WorkerSpawnPlacementInput);
+  | ({ shortcutIndex: number } & WorkerSpawnOptions)
+  | ({ projectId: string; runtimeId: string; command?: string[] } & WorkerSpawnOptions);
 
 export type WsServerEvent =
   | { type: "init"; workers: Worker[]; config: ResolvedConfig }

@@ -10,11 +10,12 @@ import type {
   WorkerPosition,
   WorkerSpawnInput
 } from "../../shared/types";
-import { conflictError, notFoundError } from "../http/appError";
+import { conflictError, notFoundError, validationError } from "../http/appError";
 import { listAvailableAvatarTypes } from "../assets/avatarCatalog";
 import { WorkerRepository } from "../persistence/workerRepository";
 import { buildLiveWindowLookups, findLiveMatch, planReconciliation } from "./reconcile/planReconciliation";
 import { withClaudeSessionId } from "./spawn/command";
+import { withPrompt } from "./spawn/prompt";
 import { resolveSpawnPlan } from "./spawn/resolveSpawnPlan";
 import { selectNextAvatar } from "./spawn/avatarAllocator";
 import { makeWindowName as buildWindowName } from "./spawn/windowName";
@@ -62,8 +63,12 @@ export class OrchestratorService {
 
   async spawn(input: WorkerSpawnInput): Promise<Worker> {
     const plan = resolveSpawnPlan(this.config, input);
+    if (input.avatarType && !this.enabledAvatarTypes().includes(input.avatarType)) {
+      throw validationError(`Unknown or disabled avatar '${input.avatarType}'.`, "avatar_not_found");
+    }
+
     const workerId = nanoid(8).toLowerCase();
-    const launchCommand = withClaudeSessionId(plan.runtimeId, plan.command);
+    const launchCommand = withClaudeSessionId(plan.runtimeId, withPrompt(workerId, plan.command, input.prompt));
     const shortId = workerId.slice(0, 4);
     const windowName = buildWindowName(plan.project.shortName, plan.runtimeId, shortId);
     const tmuxRef = await this.tmux.spawnWorker({
@@ -321,6 +326,11 @@ export class OrchestratorService {
       throw notFoundError(`Agent '${workerId}' not found.`, "worker_not_found");
     }
     return worker;
+  }
+
+  private enabledAvatarTypes(): AvatarType[] {
+    const disabled = new Set(this.config.avatars.disabled);
+    return listAvailableAvatarTypes().filter((avatarType) => !disabled.has(avatarType));
   }
 
   private nextAvatar(preferred?: AvatarType, workers?: Worker[]): AvatarType {

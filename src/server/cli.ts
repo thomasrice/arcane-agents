@@ -7,6 +7,7 @@ import { runInit } from "./cli/commands/init";
 import { runSessions } from "./cli/commands/sessions";
 import { runStatus } from "./cli/commands/status";
 import { runSetup } from "./cli/commands/setup";
+import { runSpawn } from "./cli/commands/spawn";
 import { runStart } from "./cli/commands/start";
 import { readPackageVersion, resolveAppRoot, setAppRoot } from "./utils/appRoot";
 
@@ -15,6 +16,11 @@ function extractSessionFlag(args: string[]): { sessionName: string | undefined; 
   let sessionName: string | undefined;
 
   for (let i = 0; i < remaining.length; i++) {
+    // Arguments after "--" belong to a command passed through (spawn), not to us.
+    if (remaining[i] === "--") {
+      break;
+    }
+
     if (remaining[i] === "--session" || remaining[i] === "-s") {
       const value = remaining[i + 1];
       if (!value || value.startsWith("-")) {
@@ -74,6 +80,8 @@ async function runCli(): Promise<number> {
       return runSessions(commandArgs);
     case "status":
       return runStatus(commandArgs, sessionName);
+    case "spawn":
+      return runSpawn(commandArgs, sessionName);
     case "help":
       printHelp();
       return 0;
@@ -99,6 +107,7 @@ Usage:
   arcane-agents config [path|show|edit]
   arcane-agents sessions [list|delete <name>]
   arcane-agents status learn-prompt <worker> [options]
+  arcane-agents spawn --project <id> --runtime <id> [options] [-- <command...>]
   arcane-agents doctor
   arcane-agents --help
   arcane-agents --version
@@ -110,6 +119,7 @@ Commands:
   config     Print, show, or edit config files
   sessions   List or delete named sessions
   status     Inspect or calibrate worker status detection
+  spawn      Create a Character on the running server, optionally with a prompt
   doctor     Check dependencies and runtime command availability
   help       Show this help message
   version    Print CLI version

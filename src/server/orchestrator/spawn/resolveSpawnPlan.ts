@@ -31,7 +31,7 @@ export function resolveSpawnPlan(config: ResolvedConfig, input: WorkerSpawnInput
       runtime,
       command: shortcut.command ?? runtime.command,
       displayName: input.displayName ?? shortcut.label,
-      avatar: shortcut.avatar
+      avatar: input.avatarType ?? shortcut.avatar
     };
   }
 
@@ -50,6 +50,7 @@ export function resolveSpawnPlan(config: ResolvedConfig, input: WorkerSpawnInput
     runtimeId: input.runtimeId,
     runtime,
     command: input.command && input.command.length > 0 ? input.command : runtime.command,
-    displayName: input.displayName
+    displayName: input.displayName,
+    avatar: input.avatarType
   };
 }

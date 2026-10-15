@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { WsServerEvent } from "../../shared/types";
+import type { Worker, WsServerEvent } from "../../shared/types";
 import { fetchConfig, fetchWorkers } from "../api";
 import { useAppStore } from "../state/appStore";
 
@@ -18,6 +18,7 @@ export function useServerSync(): void {
       .then(([nextConfig, nextWorkers]) => {
         setConfig(nextConfig);
         setWorkers(nextWorkers);
+        selectLinkedWorker(nextWorkers);
       })
       .catch((error: unknown) => {
         const message = error instanceof Error ? error.message : "Failed to load Arcane Agents data";
@@ -129,4 +130,21 @@ export function useServerSync(): void {
       socket?.close();
     };
   }, []);
+}
+
+// A `?worker=<id>` link (printed by `arcane-agents spawn`) selects that Character,
+// centres the map on it and focuses its Terminal. The parameter is then dropped
+// so a reload does not repeat the jump.
+function selectLinkedWorker(workers: Worker[]): void {
+  const url = new URL(window.location.href);
+  const workerId = url.searchParams.get("worker");
+  if (!workerId) {
+    return;
+  }
+
+  url.searchParams.delete("worker");
+  window.history.replaceState(null, "", url);
+  if (workers.some((worker) => worker.id === workerId)) {
+    useAppStore.getState().applySelection([workerId], { center: true, focusTerminal: true });
+  }
 }

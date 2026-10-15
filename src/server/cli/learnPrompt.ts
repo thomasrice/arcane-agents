@@ -1,6 +1,7 @@
 import YAML from "yaml";
 import type { PromptSignature, ResolvedConfig, Worker } from "../../shared/types";
 import { applySessionOverrides, getArcaneAgentsPaths, loadResolvedConfig } from "../config/loadConfig";
+import { apiBaseUrl } from "./serverApi";
 import { parseActivity } from "../status/activityParser";
 import {
   claudeAdapter,
@@ -203,13 +204,7 @@ export function resolveWorker(workers: Worker[], query: string): Worker {
 }
 
 async function fetchCurrentWorkers(config: ResolvedConfig): Promise<Worker[]> {
-  const host = loopbackHost(process.env.ARCANE_AGENTS_API_HOST ?? config.server.host);
-  const portRaw = process.env.ARCANE_AGENTS_API_PORT ?? String(config.server.port);
-  const port = Number(portRaw);
-  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
-    throw new Error(`Invalid Arcane Agents API port '${portRaw}'.`);
-  }
-  const response = await fetch(`http://${host}:${port}/api/workers`);
+  const response = await fetch(`${apiBaseUrl(config)}/api/workers`);
   if (!response.ok) throw new Error(`Could not load live workers (HTTP ${response.status}). Is Arcane Agents running?`);
   const payload: unknown = await response.json();
   if (!isWorkersPayload(payload)) throw new Error("The live workers API returned an invalid response.");
@@ -284,17 +279,6 @@ function formatPreview(value: { signature: PromptSignature; localOverridePath: s
 
 function isRuntime(value: string): value is LearnPromptRuntime {
   return value === "claude" || value === "codex" || value === "opencode" || value === "omp";
-}
-
-function loopbackHost(host: string): string {
-  const trimmed = host.trim();
-  if (trimmed === "0.0.0.0" || trimmed === "::" || trimmed === "[::]" || trimmed === "*") {
-    return "127.0.0.1";
-  }
-  if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
-    return trimmed;
-  }
-  return trimmed.includes(":") ? `[${trimmed}]` : trimmed;
 }
 
 function isWorkersPayload(value: unknown): value is { workers: Worker[] } {

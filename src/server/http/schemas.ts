@@ -75,18 +75,29 @@ const spawnCommandSchema = z
   })
   .optional();
 
+const avatarTypeSchema = z.string().trim().min(1).optional();
+
+const promptSchema = z
+  .string()
+  .transform((value): string | undefined => (value.trim().length > 0 ? value : undefined))
+  .optional();
+
 // shortcutIndex takes priority over projectId/runtimeId, matching the original
 // discriminated parser: a shortcut spawn ignores any command field.
 const shortcutSpawnSchema = z
   .object({
     shortcutIndex: z.number().int().min(0),
     displayName: displayNameSchema,
-    spawnNearWorkerIds: spawnNearWorkerIdsSchema
+    spawnNearWorkerIds: spawnNearWorkerIdsSchema,
+    avatarType: avatarTypeSchema,
+    prompt: promptSchema
   })
-  .transform(({ shortcutIndex, displayName, spawnNearWorkerIds }): WorkerSpawnInput => ({
+  .transform(({ shortcutIndex, displayName, spawnNearWorkerIds, avatarType, prompt }): WorkerSpawnInput => ({
     shortcutIndex,
     displayName,
-    spawnNearWorkerIds
+    spawnNearWorkerIds,
+    avatarType,
+    prompt
   }));
 
 const projectSpawnSchema = z
@@ -95,14 +106,18 @@ const projectSpawnSchema = z
     runtimeId: z.string(),
     command: spawnCommandSchema,
     displayName: displayNameSchema,
-    spawnNearWorkerIds: spawnNearWorkerIdsSchema
+    spawnNearWorkerIds: spawnNearWorkerIdsSchema,
+    avatarType: avatarTypeSchema,
+    prompt: promptSchema
   })
-  .transform(({ projectId, runtimeId, command, displayName, spawnNearWorkerIds }): WorkerSpawnInput => ({
+  .transform(({ projectId, runtimeId, command, displayName, spawnNearWorkerIds, avatarType, prompt }): WorkerSpawnInput => ({
     projectId,
     runtimeId,
     command,
     displayName,
-    spawnNearWorkerIds
+    spawnNearWorkerIds,
+    avatarType,
+    prompt
   }));
 
 export const spawnSchema = z.union([shortcutSpawnSchema, projectSpawnSchema]);
