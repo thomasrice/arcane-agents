@@ -4,6 +4,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { isMobileLayoutViewport } from "../app/mobileLayout";
 import { ViewerClipboardProvider } from "../terminal/clipboardProvider";
+import { attachSoftKeyboardInput } from "../terminal/softKeyboardInput";
 import { attachTerminalTouchScroll } from "../terminal/touchScroll";
 
 const shiftEnterSequence = "\n";
@@ -205,7 +206,10 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
       () => container.querySelector(".xterm-rows > div")?.getBoundingClientRect().height || 13
     );
 
+    const detachSoftKeyboard = attachSoftKeyboardInput(container, terminal);
+
     return () => {
+      detachSoftKeyboard();
       detachTouchScroll();
       observer.disconnect();
       if (fitRafRef.current) {
