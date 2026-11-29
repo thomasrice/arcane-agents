@@ -203,7 +203,8 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
     const container = containerRef.current;
     const detachTouchScroll = attachTerminalTouchScroll(
       container,
-      () => container.querySelector(".xterm-rows > div")?.getBoundingClientRect().height || 13
+      () => container.querySelector(".xterm-rows > div")?.getBoundingClientRect().height || 13,
+      () => terminal.focus()
     );
 
     const detachSoftKeyboard = attachSoftKeyboardInput(container, terminal);

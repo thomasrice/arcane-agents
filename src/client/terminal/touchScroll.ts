@@ -5,6 +5,13 @@
 // Code. Desktop scrolling works because the wheel does reach them. This converts a
 // vertical drag into synthetic wheel events on the xterm screen, which xterm then
 // encodes exactly as it would a real wheel; a flick keeps scrolling with momentum.
+//
+// Taps are made explicit too. xterm only sees taps through the browser's
+// compatibility mouse events, which phones fire unreliably (iOS often skips them,
+// and a little finger wobble cancels them), so tapping an earlier word did not move
+// Claude Code's cursor there. A tap now becomes a click at that spot (a mouse report
+// for mouse-mode programs, which is how Claude Code places its cursor) and focuses
+// the terminal so the keyboard opens.
 
 const dragStartThresholdPx = 8;
 // One wheel report per this many rows of finger travel. tmux scrolls 5 lines per
@@ -12,9 +19,12 @@ const dragStartThresholdPx = 8;
 const rowsPerWheelReport = 3;
 const momentumFriction = 0.94;
 const momentumStopPxPerMs = 0.04;
+const tapMaxDurationMs = 500;
 
 interface DragState {
+  startX: number;
   startY: number;
+  startTime: number;
   lastY: number;
   lastTime: number;
   velocity: number;
@@ -23,7 +33,11 @@ interface DragState {
   clientX: number;
 }
 
-export function attachTerminalTouchScroll(container: HTMLElement, rowHeightPx: () => number): () => void {
+export function attachTerminalTouchScroll(
+  container: HTMLElement,
+  rowHeightPx: () => number,
+  focusTerminal: () => void
+): () => void {
   let drag: DragState | null = null;
   let momentumFrame: number | null = null;
   let momentumCarry = 0;
@@ -82,7 +96,9 @@ export function attachTerminalTouchScroll(container: HTMLElement, rowHeightPx: (
     drag =
       event.touches.length === 1 && touch
         ? {
+            startX: touch.clientX,
             startY: touch.clientY,
+            startTime: event.timeStamp,
             lastY: touch.clientY,
             lastTime: event.timeStamp,
             velocity: 0,
@@ -117,10 +133,37 @@ export function attachTerminalTouchScroll(container: HTMLElement, rowHeightPx: (
     drag.carry = emitWheels(drag.carry + dy, touch.clientX, touch.clientY);
   };
 
+  const tapAt = (clientX: number, clientY: number) => {
+    const target = screen();
+    if (!target) {
+      return;
+    }
+    const init = { bubbles: true, cancelable: true, view: window, clientX, clientY, button: 0, detail: 1 };
+    target.dispatchEvent(new MouseEvent("mousedown", { ...init, buttons: 1 }));
+    target.dispatchEvent(new MouseEvent("mouseup", { ...init, buttons: 0 }));
+    focusTerminal();
+  };
+
   const handleTouchEnd = (event: TouchEvent) => {
     const finished = drag;
     drag = null;
-    if (!finished?.dragging) {
+    if (!finished) {
+      return;
+    }
+    if (!finished.dragging) {
+      const touch = event.changedTouches[0];
+      const isTap =
+        touch &&
+        event.timeStamp - finished.startTime <= tapMaxDurationMs &&
+        Math.hypot(touch.clientX - finished.startX, touch.clientY - finished.startY) < dragStartThresholdPx &&
+        event.target instanceof Element &&
+        event.target.closest(".xterm-screen");
+      if (isTap) {
+        // Stop the browser's own (unreliable) compatibility mouse events so the
+        // tap is not delivered twice, then deliver it explicitly.
+        event.preventDefault();
+        tapAt(touch.clientX, touch.clientY);
+      }
       return;
     }
     // A scroll must not also count as a tap (which would focus the terminal and
