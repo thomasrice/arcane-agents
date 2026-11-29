@@ -21,7 +21,7 @@ import { useWorkerVoiceLines } from "./hooks/useWorkerVoiceLines";
 import { buildShortcutHotkeyBindings, matchesShortcutHotkey, parseHotkeys } from "./hotkeys/shortcutHotkeys";
 import { useAppStore } from "./state/appStore";
 import { setMapCommandTarget, setTerminalCommandTarget } from "./state/imperativeBridge";
-import { selectActiveWorkers, selectSelectedWorkers, selectTerminalWorker, selectVoiceLineWorkers } from "./state/selectors";
+import { buildRosterEntries, selectActiveWorkers, selectSelectedWorkers, selectTerminalWorker, selectVoiceLineWorkers } from "./state/selectors";
 
 export default function App(): JSX.Element {
   useServerSync();
@@ -91,10 +91,7 @@ export default function App(): JSX.Element {
   const summonShortcuts = useMemo(() => config?.shortcuts ?? [], [config]);
   const shortcutHotkeyBindings = useMemo(() => buildShortcutHotkeyBindings(summonShortcuts), [summonShortcuts]);
   const rosterEntries = useMemo<RosterEntry[]>(
-    () => [
-      ...activeWorkers.map((worker) => ({ kind: "worker", worker }) as const),
-      ...summonShortcuts.map((shortcut, shortcutIndex) => ({ kind: "shortcut", shortcut, shortcutIndex }) as const)
-    ],
+    () => buildRosterEntries(activeWorkers, summonShortcuts),
     [activeWorkers, summonShortcuts]
   );
 

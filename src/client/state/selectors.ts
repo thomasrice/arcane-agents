@@ -66,12 +66,18 @@ export function selectSummonShortcuts(state: AppState): ShortcutConfig[] {
   return state.config?.shortcuts ?? [];
 }
 
-export function selectRosterEntries(state: AppState): RosterEntry[] {
-  const shortcuts = state.config?.shortcuts ?? [];
+// Newest workers first (a new one is usually the current task), then the summon
+// shortcuts. Every roster consumer must use this so list indexes agree.
+export function buildRosterEntries(activeWorkers: readonly Worker[], shortcuts: readonly ShortcutConfig[]): RosterEntry[] {
+  const newestFirst = [...activeWorkers].sort((left, right) => right.createdAt.localeCompare(left.createdAt));
   return [
-    ...selectActiveWorkers(state).map((worker) => ({ kind: "worker", worker }) as const),
+    ...newestFirst.map((worker) => ({ kind: "worker", worker }) as const),
     ...shortcuts.map((shortcut, shortcutIndex) => ({ kind: "shortcut", shortcut, shortcutIndex }) as const)
   ];
+}
+
+export function selectRosterEntries(state: AppState): RosterEntry[] {
+  return buildRosterEntries(selectActiveWorkers(state), state.config?.shortcuts ?? []);
 }
 
 export function selectFirstSummonEntryIndex(state: AppState): number | undefined {

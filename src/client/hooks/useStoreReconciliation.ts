@@ -4,6 +4,7 @@ import { clampNumber } from "../app/utils";
 import type { RosterEntry } from "../app/types";
 import { useAppStore } from "../state/appStore";
 import {
+  buildRosterEntries,
   selectActiveWorkers,
   selectSelectedWorkerId,
   selectSelectedWorkers,
@@ -33,10 +34,7 @@ export function useStoreReconciliation(): void {
   const setFocusedSelectedWorkerId = useAppStore((state) => state.setFocusedSelectedWorkerId);
 
   const rosterEntries = useMemo<RosterEntry[]>(
-    () => [
-      ...activeWorkers.map((worker) => ({ kind: "worker", worker }) as const),
-      ...summonShortcuts.map((shortcut, shortcutIndex) => ({ kind: "shortcut", shortcut, shortcutIndex }) as const)
-    ],
+    () => buildRosterEntries(activeWorkers, summonShortcuts),
     [activeWorkers, summonShortcuts]
   );
 
