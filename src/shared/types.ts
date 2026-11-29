@@ -17,7 +17,7 @@ export type ActivityTool =
 
 export type ConfigurableWorkerStatus = Exclude<WorkerStatus, "stopped">;
 
-export type AgentRuntimeId = "claude" | "codex" | "opencode" | "omp";
+export type AgentRuntimeId = "claude" | "codex" | "opencode" | "omp" | "antigravity";
 
 export interface PromptSignature {
   id: string;

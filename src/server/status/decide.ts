@@ -108,10 +108,14 @@ interface DecisionContext {
   hasOmpPromptSignal: boolean;
   hasOmpActiveSignal: boolean;
   hasOmpInputPrompt: boolean;
+  hasAntigravityPromptSignal: boolean;
+  hasAntigravityActiveSignal: boolean;
+  hasAntigravityInputPrompt: boolean;
   isClaudeSession: boolean;
   isOpenCodeSession: boolean;
   isCodexSession: boolean;
   isOmpSession: boolean;
+  isAntigravitySession: boolean;
   outputQuietForMs: number;
   commandQuietForMs: number;
   workerAgeMs: number;
@@ -141,6 +145,7 @@ function toDecisionContext(worker: Worker, signals: WorkerSignals, nowMs: number
   const isOpenCodeSession = runtimeId === "opencode";
   const isCodexSession = runtimeId === "codex";
   const isOmpSession = runtimeId === "omp";
+  const isAntigravitySession = runtimeId === "antigravity";
   const rs = signals.runtimeSignals;
   const hasLiveGenericProcess =
     runtimeId === "generic" &&
@@ -180,10 +185,14 @@ function toDecisionContext(worker: Worker, signals: WorkerSignals, nowMs: number
     hasOmpPromptSignal: isOmpSession && rs.prompt,
     hasOmpActiveSignal: isOmpSession && rs.active,
     hasOmpInputPrompt: isOmpSession && Boolean(rs.awaitingInput),
+    hasAntigravityPromptSignal: isAntigravitySession && rs.prompt,
+    hasAntigravityActiveSignal: isAntigravitySession && rs.active,
+    hasAntigravityInputPrompt: isAntigravitySession && Boolean(rs.awaitingInput),
     isClaudeSession,
     isOpenCodeSession,
     isCodexSession,
     isOmpSession,
+    isAntigravitySession,
     outputQuietForMs: Math.max(0, nowMs - signals.observation.lastOutputChangeAtMs),
     commandQuietForMs: Math.max(0, nowMs - signals.observation.lastCommandChangeAtMs),
     workerAgeMs,
@@ -289,6 +298,22 @@ function deriveWorkerStatusDecision(context: DecisionContext): WorkerStatusDecis
     return finalizeDecision(context, {
       status: "attention",
       activityText: context.runtimeActivityText ?? "Waiting for input",
+      activityTool: "terminal",
+      activityPath: undefined,
+      confidence: 0.96,
+      reasons,
+      parsedStrongSignal: false
+    });
+  }
+
+  if (context.hasAntigravityInputPrompt && !context.hasAntigravityActiveSignal && !isInteractiveCommand(context)) {
+    pushReason({
+      code: "antigravity-input-prompt",
+      message: "Antigravity is waiting for a question, permission or trust response."
+    });
+    return finalizeDecision(context, {
+      status: "attention",
+      activityText: "Waiting for input",
       activityTool: "terminal",
       activityPath: undefined,
       confidence: 0.96,
@@ -620,6 +645,12 @@ function collectWorkingEvidence(context: DecisionContext, hasRecoverableParserEr
     activityToolCandidates.push("terminal");
   }
 
+  if (context.hasAntigravityActiveSignal) {
+    strongReasons.push({ code: "antigravity-active-signal", message: "Antigravity active execution signal detected." });
+    activityTextCandidates.push(context.runtimeActivityText ?? "Responding");
+    activityToolCandidates.push("terminal");
+  }
+
   if (context.activeRuntimeProcess && !isRuntimeProcessAtRest(context)) {
     strongReasons.push({
       code: "agent-runtime-child-process",
@@ -754,6 +785,10 @@ function isRuntimeProcessAtRest(context: DecisionContext): boolean {
     return context.hasOmpPromptSignal && !context.hasOmpActiveSignal;
   }
 
+  if (runtime === "antigravity") {
+    return context.hasAntigravityPromptSignal && !context.hasAntigravityActiveSignal;
+  }
+
   return false;
 }
 
@@ -767,6 +802,8 @@ function labelRuntime(runtime: KnownAgentRuntime): string {
       return "Codex";
     case "omp":
       return "oh-my-pi";
+    case "antigravity":
+      return "Antigravity";
   }
 }
 
@@ -812,6 +849,14 @@ function detectPromptDominantIdle(context: DecisionContext): StatusReason | unde
     return {
       code: "omp-prompt-idle",
       message: "oh-my-pi prompt is visible without a fresh active execution signal.",
+      detail: context.promptSignatureId
+    };
+  }
+
+  if (context.isAntigravitySession && context.hasAntigravityPromptSignal && !context.hasAntigravityActiveSignal) {
+    return {
+      code: "antigravity-prompt-idle",
+      message: "Antigravity prompt is visible without a fresh active execution signal.",
       detail: context.promptSignatureId
     };
   }

@@ -20,7 +20,7 @@ export async function runStatus(args: string[], sessionName: string | undefined)
 
 export function printStatusHelp(): void {
   console.log(`Usage:
-  arcane-agents status learn-prompt <worker> [--runtime claude|codex|opencode|omp] [--id <id>] [--dry-run|--yes] [--json]
+  arcane-agents status learn-prompt <worker> [--runtime claude|codex|opencode|omp|antigravity] [--id <id>] [--dry-run|--yes] [--json]
 
 Commands:
   learn-prompt  Safely derive and save a structural idle-prompt signature from a live worker pane.

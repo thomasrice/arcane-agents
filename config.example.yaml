@@ -117,7 +117,7 @@ status:
   #
   # Named prompt signatures are ordered runtime-scoped all-of regexes. Each
   # signature needs a unique id, a supported runtime (claude, codex, opencode,
-  # or omp), and at least two distinct patterns; every pattern must match a
+  # omp, or antigravity), and at least two distinct patterns; every pattern must match a
   # normalised line in the currently visible pane, never scrollback. Empty-text,
   # backreference, lookaround, and ambiguous nested-repeat patterns are rejected.
   # Add machine-specific signatures in config.local.yaml with

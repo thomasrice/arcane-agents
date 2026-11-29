@@ -4,6 +4,7 @@ import { applySessionOverrides, getArcaneAgentsPaths, loadResolvedConfig } from 
 import { apiBaseUrl } from "./serverApi";
 import { parseActivity } from "../status/activityParser";
 import {
+  antigravityAdapter,
   claudeAdapter,
   codexAdapter,
   ompAdapter,
@@ -16,7 +17,7 @@ import { appendPromptSignature } from "./learnPromptConfig";
 import { generatePromptPatterns } from "./learnPromptGenerator";
 import { promptConfirm } from "./prompts";
 
-type LearnPromptRuntime = "claude" | "codex" | "opencode" | "omp";
+type LearnPromptRuntime = "claude" | "codex" | "opencode" | "omp" | "antigravity";
 
 export interface LearnPromptOptions {
   worker: string;
@@ -157,7 +158,7 @@ export function parseLearnPromptOptions(args: string[]): LearnPromptOptions {
       }
       if (arg === "--runtime") {
         if (runtime !== undefined) throw new Error("--runtime may only be supplied once.");
-        if (!isRuntime(value)) throw new Error("--runtime must be one of: claude, codex, opencode, omp.");
+        if (!isRuntime(value)) throw new Error("--runtime must be one of: claude, codex, opencode, omp, antigravity.");
         runtime = value;
       } else {
         if (id !== undefined) throw new Error("--id may only be supplied once.");
@@ -222,7 +223,7 @@ function resolveRuntimeId(
   }
   const adapter = resolveRuntimeAdapter(worker, currentCommand.toLowerCase(), undefined, capturedPane);
   if (adapter.id === "generic") {
-    throw new Error("Could not determine the runtime for this worker. Re-run with --runtime claude|codex|opencode|omp.");
+    throw new Error("Could not determine the runtime for this worker. Re-run with --runtime claude|codex|opencode|omp|antigravity.");
   }
   return adapter.id;
 }
@@ -237,6 +238,8 @@ function adapterForRuntime(runtime: LearnPromptRuntime): RuntimeAdapter {
       return openCodeAdapter;
     case "omp":
       return ompAdapter;
+    case "antigravity":
+      return antigravityAdapter;
   }
 }
 
@@ -278,7 +281,7 @@ function formatPreview(value: { signature: PromptSignature; localOverridePath: s
 }
 
 function isRuntime(value: string): value is LearnPromptRuntime {
-  return value === "claude" || value === "codex" || value === "opencode" || value === "omp";
+  return value === "claude" || value === "codex" || value === "opencode" || value === "omp" || value === "antigravity";
 }
 
 function isWorkersPayload(value: unknown): value is { workers: Worker[] } {

@@ -178,5 +178,10 @@ function classifyAgentRuntime(command: string, args: string): KnownAgentRuntime 
     return "omp";
   }
 
+  // Antigravity CLI ships the `agy` binary.
+  if (commandLower === "agy" || commandAndArgs.includes("antigravity") || /\bagy\b/.test(commandAndArgs)) {
+    return "antigravity";
+  }
+
   return undefined;
 }

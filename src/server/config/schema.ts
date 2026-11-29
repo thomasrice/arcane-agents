@@ -27,7 +27,7 @@ const activityToolSchema = z.enum([
   "unknown"
 ]);
 
-const agentRuntimeSchema = z.enum(["claude", "codex", "opencode", "omp"]);
+const agentRuntimeSchema = z.enum(["claude", "codex", "opencode", "omp", "antigravity"]);
 
 const promptSignatureSchema = z
   .object({

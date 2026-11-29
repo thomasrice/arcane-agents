@@ -1,4 +1,5 @@
 import type { AgentRuntimeId, Worker } from "../../../shared/types";
+import { antigravityAdapter } from "./antigravity";
 import { claudeAdapter } from "./claude";
 import { codexAdapter } from "./codex";
 import { genericAdapter } from "./generic";
@@ -6,7 +7,7 @@ import { ompAdapter } from "./omp";
 import { openCodeAdapter } from "./openCode";
 import type { KnownAgentRuntime } from "./runtimeProcess";
 
-export type RuntimeAdapterId = "claude" | "codex" | "opencode" | "omp" | "generic";
+export type RuntimeAdapterId = "claude" | "codex" | "opencode" | "omp" | "antigravity" | "generic";
 
 /**
  * The per-poll signal set a runtime adapter derives from ONE normalisation pass
@@ -50,7 +51,7 @@ export interface RuntimeAdapter {
 // (claude -> opencode -> codex) used by the freshness-window and activity-text
 // resolution, so a worker that would have matched multiple `isLikely*` predicates
 // resolves the same way it did before.
-const agentAdapters: RuntimeAdapter[] = [claudeAdapter, openCodeAdapter, codexAdapter, ompAdapter];
+const agentAdapters: RuntimeAdapter[] = [claudeAdapter, openCodeAdapter, codexAdapter, ompAdapter, antigravityAdapter];
 
 /**
  * Resolve the single adapter that governs a worker.
@@ -80,6 +81,7 @@ export function resolveRuntimeAdapter(
     const openCodeSignals = openCodeAdapter.detect(output);
     const codexSignals = codexAdapter.detect(output);
     const ompSignals = ompAdapter.detect(output);
+    const antigravitySignals = antigravityAdapter.detect(output);
 
     // Documented precedence is claude -> opencode -> codex, so Claude is tried
     // first. But Claude's active detector is bullet-based ("• …") and Codex draws
@@ -87,14 +89,16 @@ export function resolveRuntimeAdapter(
     // pane. Claude therefore only wins the sniff when it is the ONLY runtime that
     // recognises the pane; a runtime-SPECIFIC Codex/OpenCode/omp signal (esc-to-
     // interrupt, the approval dialog, the status footer, the ctrl+t/ctrl+p hints,
-    // omp's Braille spinner + ⟨esc⟩ / footer meter) takes precedence so those
+    // omp's Braille spinner + ⟨esc⟩ / footer meter, agy's mode · model · effort
+    // footer) takes precedence so those
     // panes are never misread as Claude. (Claude's detect() is side-effect free,
     // so calling it here to sniff is safe.)
     if (
       hasRuntimeSignal(claudeSignals) &&
       !hasRuntimeSignal(openCodeSignals) &&
       !hasRuntimeSignal(codexSignals) &&
-      !hasRuntimeSignal(ompSignals)
+      !hasRuntimeSignal(ompSignals) &&
+      !hasRuntimeSignal(antigravitySignals)
     ) {
       return claudeAdapter;
     }
@@ -109,6 +113,10 @@ export function resolveRuntimeAdapter(
 
     if (hasRuntimeSignal(ompSignals)) {
       return ompAdapter;
+    }
+
+    if (hasRuntimeSignal(antigravitySignals)) {
+      return antigravityAdapter;
     }
   }
 
@@ -126,4 +134,4 @@ function hasRuntimeSignal(signals: RuntimeSignals): boolean {
   return signals.prompt || signals.active || Boolean(signals.awaitingInput) || Boolean(signals.awaitingApproval);
 }
 
-export { claudeAdapter, codexAdapter, genericAdapter, ompAdapter, openCodeAdapter };
+export { antigravityAdapter, claudeAdapter, codexAdapter, genericAdapter, ompAdapter, openCodeAdapter };

@@ -4,7 +4,7 @@
 
 **A local-first visual control room for terminal-backed AI agents.**
 
-Run Claude Code, Codex, OpenCode, Oh My Pi, shells, and custom terminal workflows as a party of pixel-art characters—without giving up tmux, your terminal, or control of your machine.
+Run Claude Code, Codex, OpenCode, Oh My Pi, Antigravity CLI, shells, and custom terminal workflows as a party of pixel-art characters—without giving up tmux, your terminal, or control of your machine.
 
 <p>
   <a href="https://github.com/thomasrice/arcane-agents/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/thomasrice/arcane-agents/actions/workflows/ci.yml/badge.svg"></a>
@@ -33,7 +33,7 @@ Arcane Agents gives each local agent a place on a shared map and keeps its real 
 </tr>
 <tr>
 <td width="50%"><strong>Coordinate, not just observe</strong><br>Use control groups, batch spawning, rally commands, keyboard movement, rename, scatter, respawn, and kill actions without leaving the control room.</td>
-<td width="50%"><strong>Bring your own runtime</strong><br>Claude Code, Codex, OpenCode, Oh My Pi, shells, test watchers, and any other terminal command can share the same interface.</td>
+<td width="50%"><strong>Bring your own runtime</strong><br>Claude Code, Codex, OpenCode, Oh My Pi, Antigravity CLI, shells, test watchers, and any other terminal command can share the same interface.</td>
 </tr>
 </table>
 
@@ -74,7 +74,7 @@ Arcane Agents gives each local agent a place on a shared map and keeps its real 
 
 ### Status, attention, and completion
 
-- Dedicated runtime adapters understand current Claude Code, Codex, OpenCode, and Oh My Pi terminal states, with a generic fallback for other commands.
+- Dedicated runtime adapters understand current Claude Code, Codex, OpenCode, Oh My Pi, and Antigravity CLI terminal states, with a generic fallback for other commands.
 - Arcane distinguishes active work from an idle prompt, native approvals, questions that need an answer, runtime errors, and stopped processes.
 - Claude transcript correlation and live pane signals reduce false working/idle transitions in long-lived sessions.
 - Completed but unreviewed agents receive a `READY` badge, making finished work easy to scan.
@@ -111,7 +111,7 @@ Arcane Agents gives each local agent a place on a shared map and keeps its real 
 
 - Node.js 20 or newer and npm
 - tmux
-- At least one terminal runtime command, such as `claude`, `codex`, `opencode`, `omp`, or `bash`
+- At least one terminal runtime command, such as `claude`, `codex`, `opencode`, `omp`, `agy`, or `bash`
 - Optional: `git` for project/worktree discovery and `xdg-terminal-exec` for the Linux external-terminal button
 
 ### Install
@@ -287,6 +287,9 @@ runtimes:
   omp:
     command: ["omp"]
     label: Oh My Pi
+  agy:
+    command: ["agy"]
+    label: Antigravity
   shell:
     command: ["bash"]
     label: Shell
@@ -426,7 +429,7 @@ A rule can set `idle`, `working`, `attention`, or `error`. Non-idle outcomes may
 
 ### Prompt signatures
 
-`status.promptSignatures` is an ordered, named list of runtime-scoped all-of signatures. Each signature has a unique `id`, a supported `runtime` (`claude`, `codex`, `opencode`, or `omp`), and an `all` array of at least two distinct JavaScript regular-expression strings. A signature matches only when every pattern matches a line in the currently visible tmux pane after terminal-control sequences are stripped, whitespace is normalised, and each line is bounded to 1,024 characters; scrollback is never searched. Patterns that match empty text, use backreferences or lookaround, or contain ambiguous nested high-cardinality repetition are rejected so status polling cannot be blocked by pathological backtracking. The first matching signature wins.
+`status.promptSignatures` is an ordered, named list of runtime-scoped all-of signatures. Each signature has a unique `id`, a supported `runtime` (`claude`, `codex`, `opencode`, `omp`, or `antigravity`), and an `all` array of at least two distinct JavaScript regular-expression strings. A signature matches only when every pattern matches a line in the currently visible tmux pane after terminal-control sequences are stripped, whitespace is normalised, and each line is bounded to 1,024 characters; scrollback is never searched. Patterns that match empty text, use backreferences or lookaround, or contain ambiguous nested high-cardinality repetition are rejected so status polling cannot be blocked by pathological backtracking. The first matching signature wins.
 
 Use `status.extraPromptSignatures` in `config.local.yaml` for additive machine-specific signatures. `promptSignatures` otherwise follows normal replacement semantics: defining it replaces the configured list, while `extraPromptSignatures` extends it. Native approval, question, error, and active-state detection remains authoritative over prompt signatures. When a signature matches, its ID is available as `decision.facts.promptSignatureId` in `status-debug`.
 
