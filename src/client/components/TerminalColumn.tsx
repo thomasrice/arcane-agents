@@ -1,9 +1,10 @@
-import { useMemo, useRef, type Ref, type TouchEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type Ref, type TouchEvent } from "react";
 import type { Worker } from "../../shared/types";
 import { characterRotationUrl } from "../assetUrls";
 import { isBackToMapSwipe, startsInHorizontalScroller, type SwipeStart } from "../app/mobileLayout";
 import type { RosterEntry } from "../app/types";
 import { formatShortcutSummonActivityText } from "../app/utils";
+import { getCharacterName } from "./goToCharacterSearch";
 import { RallyCommandCard, type RallyCommandHandle } from "./RallyCommandCard";
 import { TerminalPanel, type TerminalPanelHandle } from "./TerminalPanel";
 import { WorkerRosterItem } from "./WorkerRosterItem";
@@ -50,6 +51,28 @@ export function TerminalColumn({
   onBackToMap
 }: TerminalColumnProps): JSX.Element {
   const swipeStartRef = useRef<SwipeStart | null>(null);
+  const [rosterFilter, setRosterFilter] = useState("");
+
+  // The phone roster opens fresh each time rather than keeping a stale filter.
+  useEffect(() => {
+    if (!mobilePanelOpen) {
+      setRosterFilter("");
+    }
+  }, [mobilePanelOpen]);
+
+  // Entries keep their roster index so taps and keyboard navigation still address
+  // the full list. While filtering, only matching agents show (no summon shortcuts).
+  const filterTerm = mobileLayout ? rosterFilter.trim().toLowerCase() : "";
+  const visibleRosterEntries = useMemo(
+    () =>
+      rosterEntries
+        .map((entry, index) => ({ entry, index }))
+        .filter(
+          ({ entry }) =>
+            !filterTerm || (entry.kind === "worker" && getCharacterName(entry.worker).toLowerCase().includes(filterTerm))
+        ),
+    [filterTerm, rosterEntries]
+  );
 
   const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
     const touch = event.touches[0];
@@ -147,10 +170,34 @@ export function TerminalColumn({
         />
       ) : (
         <div className="worker-roster">
+          {mobileLayout && rosterEntries.length > 0 ? (
+            <input
+              className="worker-roster-filter"
+              type="search"
+              value={rosterFilter}
+              onChange={(event) => setRosterFilter(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && filterTerm && visibleRosterEntries[0]) {
+                  event.preventDefault();
+                  event.currentTarget.blur();
+                  onActivateRosterIndex(visibleRosterEntries[0].index);
+                }
+              }}
+              placeholder="Filter agents"
+              aria-label="Filter agents"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              enterKeyHint="go"
+            />
+          ) : null}
           {rosterEntries.length === 0 ? (
             <div className="worker-roster-empty">No active agents yet. Summon one from the bottom bar.</div>
+          ) : filterTerm && visibleRosterEntries.length === 0 ? (
+            <div className="worker-roster-empty">No agents match “{rosterFilter.trim()}”.</div>
           ) : (
-            rosterEntries.map((entry, index) => (
+            visibleRosterEntries.map(({ entry, index }) => (
               <div key={entry.kind === "worker" ? entry.worker.id : `shortcut-${entry.shortcutIndex}-${entry.shortcut.label}`}>
                 {entry.kind === "shortcut" && (index === 0 || rosterEntries[index - 1]?.kind !== "shortcut") ? (
                   <div className="worker-roster-section-label">Summon</div>

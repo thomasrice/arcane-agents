@@ -1181,6 +1181,34 @@ kbd {
     justify-content: center;
   }
 
+  .worker-roster-filter {
+    position: sticky;
+    top: -8px;
+    z-index: 1;
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: 44px;
+    margin-top: -8px;
+    padding: 0 14px;
+    border: 1px solid rgba(208, 224, 181, 0.34);
+    border-radius: 10px;
+    background: #16241e;
+    color: #f1f5e6;
+    font: inherit;
+    /* 16px keeps iOS from zooming the page when the field is focused. */
+    font-size: 16px;
+    box-shadow: 0 -8px 0 #0c1311;
+  }
+
+  .worker-roster-filter::placeholder {
+    color: rgba(229, 237, 211, 0.5);
+  }
+
+  .worker-roster-filter:focus {
+    outline: none;
+    border-color: rgba(136, 233, 255, 0.7);
+  }
+
   .dialog-grid {
     grid-template-columns: 1fr;
   }
