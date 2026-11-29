@@ -35,9 +35,9 @@ interface TerminalColumnProps {
 
 // The bottom-bar actions for the open agent, which the full-screen phone panel
 // otherwise hides. They act on the selection, so they only show for one agent.
+// Respawn is left to desktop: it is rarely needed and easy to tap by mistake.
 export interface MobileWorkerActions {
   onRename: () => void;
-  onRespawn: () => void;
   onKill: () => void;
   onToggleSilenced: () => void;
 }
@@ -47,15 +47,6 @@ function PencilIcon(): JSX.Element {
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
       <path d="M13.5 6.5l4 4" />
-    </svg>
-  );
-}
-
-function RespawnIcon(): JSX.Element {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M19 12a7 7 0 1 1-2.05-4.95" />
-      <path d="M19 4v4.5h-4.5" />
     </svg>
   );
 }
@@ -203,16 +194,6 @@ export function TerminalColumn({
             </button>
             <button className="mobile-header-icon" type="button" onClick={mobileWorkerActions.onRename} title="Rename" aria-label="Rename agent">
               <PencilIcon />
-            </button>
-            <button
-              className="mobile-header-icon"
-              type="button"
-              onClick={mobileWorkerActions.onRespawn}
-              disabled={terminalWorker.status === "stopped"}
-              title="Respawn"
-              aria-label="Respawn agent"
-            >
-              <RespawnIcon />
             </button>
             <button
               className={`mobile-header-icon silence-toggle ${terminalWorker.silenced ? "on" : "off"}`}

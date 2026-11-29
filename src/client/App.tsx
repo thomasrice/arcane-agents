@@ -174,7 +174,6 @@ export default function App(): JSX.Element {
   const mobileWorkerActions = useMemo(
     () => ({
       onRename: workerActions.onRenameSelected,
-      onRespawn: workerActions.onRestartSelected,
       onKill: workerActions.onKillSelected,
       onToggleSilenced: () => void workerActions.onToggleSilencedSelected()
     }),
