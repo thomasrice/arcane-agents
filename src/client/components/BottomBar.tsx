@@ -20,7 +20,7 @@ interface BottomBarProps {
   onToggleAudioMuted: () => void;
 }
 
-function SilenceIcon({ crossedOut }: { crossedOut: boolean }): JSX.Element {
+export function SilenceIcon({ crossedOut }: { crossedOut: boolean }): JSX.Element {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d="M4 10v4h3l4 3V7l-4 3H4Z" />

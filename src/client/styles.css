@@ -1143,7 +1143,7 @@ kbd {
 
   .terminal-header-title {
     flex: 1;
-    font-size: 16px;
+    font-size: 15px;
   }
 
   .mobile-back-btn {
@@ -1161,9 +1161,58 @@ kbd {
     cursor: pointer;
   }
 
-  .terminal-open-external {
-    width: 44px;
+  .mobile-header-actions {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 4px;
+  }
+
+  .mobile-header-icon {
+    width: 40px;
     height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid rgba(207, 224, 181, 0.26);
+    border-radius: 10px;
+    background: rgba(32, 52, 42, 0.95);
+    color: #f0f5e3;
+    cursor: pointer;
+  }
+
+  .mobile-header-icon svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .mobile-header-icon svg .icon-fill {
+    fill: currentColor;
+    stroke: none;
+  }
+
+  .mobile-header-icon:disabled {
+    opacity: 0.4;
+  }
+
+  .mobile-header-icon.silence-toggle.on {
+    color: #ffd27a;
+  }
+
+  .mobile-header-icon.danger {
+    color: #ff8f82;
+    border-color: rgba(242, 143, 130, 0.45);
+    background: rgba(70, 24, 21, 0.9);
+  }
+
+  /* Dialogs (kill confirmation, rename) must sit above the full-screen panel. */
+  .overlay {
+    z-index: 35;
   }
 
   .terminal-panel {

@@ -171,6 +171,16 @@ export default function App(): JSX.Element {
     mapRef.current?.focus();
   }, [onSelectWorker]);
 
+  const mobileWorkerActions = useMemo(
+    () => ({
+      onRename: workerActions.onRenameSelected,
+      onRespawn: workerActions.onRestartSelected,
+      onKill: workerActions.onKillSelected,
+      onToggleSilenced: () => void workerActions.onToggleSilencedSelected()
+    }),
+    [workerActions]
+  );
+
   const shellClassName = `app-shell${mobileLayout ? " mobile-layout" : ""}${mobilePanelOpen ? " mobile-panel-open" : ""}`;
 
   return (
@@ -209,6 +219,7 @@ export default function App(): JSX.Element {
         mobileLayout={mobileLayout}
         mobilePanelOpen={mobilePanelOpen}
         onBackToMap={backToMap}
+        mobileWorkerActions={mobileWorkerActions}
       />
 
       <AppDialogs workerActions={workerActions} />

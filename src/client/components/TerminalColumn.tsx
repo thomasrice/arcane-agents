@@ -4,6 +4,7 @@ import { characterRotationUrl } from "../assetUrls";
 import { isBackToMapSwipe, startsInHorizontalScroller, type SwipeStart } from "../app/mobileLayout";
 import type { RosterEntry } from "../app/types";
 import { formatShortcutSummonActivityText } from "../app/utils";
+import { SilenceIcon } from "./BottomBar";
 import { getCharacterName } from "./goToCharacterSearch";
 import { RallyCommandCard, type RallyCommandHandle } from "./RallyCommandCard";
 import { TerminalPanel, type TerminalPanelHandle } from "./TerminalPanel";
@@ -28,6 +29,45 @@ interface TerminalColumnProps {
   mobileLayout: boolean;
   mobilePanelOpen: boolean;
   onBackToMap: () => void;
+  mobileWorkerActions: MobileWorkerActions;
+}
+
+// The bottom-bar actions for the open agent, which the full-screen phone panel
+// otherwise hides. They act on the selection, so they only show for one agent.
+export interface MobileWorkerActions {
+  onRename: () => void;
+  onRespawn: () => void;
+  onKill: () => void;
+  onToggleSilenced: () => void;
+}
+
+function PencilIcon(): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
+      <path d="M13.5 6.5l4 4" />
+    </svg>
+  );
+}
+
+function RespawnIcon(): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M19 12a7 7 0 1 1-2.05-4.95" />
+      <path d="M19 4v4.5h-4.5" />
+    </svg>
+  );
+}
+
+function SkullIcon(): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12 3a8 8 0 0 0-8 8c0 2.6 1.2 4.4 3 5.5V20h10v-3.5c1.8-1.1 3-2.9 3-5.5a8 8 0 0 0-8-8Z" />
+      <circle className="icon-fill" cx="9" cy="11.5" r="1.7" />
+      <circle className="icon-fill" cx="15" cy="11.5" r="1.7" />
+      <path d="M10.5 20v-2.5M13.5 20v-2.5" />
+    </svg>
+  );
 }
 
 export function TerminalColumn({
@@ -48,7 +88,8 @@ export function TerminalColumn({
   terminalPanelRef,
   mobileLayout,
   mobilePanelOpen,
-  onBackToMap
+  onBackToMap,
+  mobileWorkerActions
 }: TerminalColumnProps): JSX.Element {
   const swipeStartRef = useRef<SwipeStart | null>(null);
   const [rosterFilter, setRosterFilter] = useState("");
@@ -117,7 +158,9 @@ export function TerminalColumn({
           {selectedWorkers.length > 1 && !terminalWorker
             ? `${selectedWorkers.length} selected agents`
             : terminalWorker
-            ? `${terminalWorker.displayName ?? terminalWorker.name} (${terminalWorker.status})`
+            ? mobileLayout
+              ? (terminalWorker.displayName ?? terminalWorker.name)
+              : `${terminalWorker.displayName ?? terminalWorker.name} (${terminalWorker.status})`
             : `Agents (${activeWorkers.length})`}
         </div>
 
@@ -127,7 +170,45 @@ export function TerminalColumn({
           </div>
         ) : null}
 
-        {terminalWorker ? (
+        {mobileLayout && terminalWorker && selectedWorkers.length === 1 ? (
+          <div className="mobile-header-actions">
+            <button className="mobile-header-icon" type="button" onClick={mobileWorkerActions.onRename} title="Rename" aria-label="Rename agent">
+              <PencilIcon />
+            </button>
+            <button
+              className="mobile-header-icon"
+              type="button"
+              onClick={mobileWorkerActions.onRespawn}
+              disabled={terminalWorker.status === "stopped"}
+              title="Respawn"
+              aria-label="Respawn agent"
+            >
+              <RespawnIcon />
+            </button>
+            <button
+              className={`mobile-header-icon silence-toggle ${terminalWorker.silenced ? "on" : "off"}`}
+              type="button"
+              onClick={mobileWorkerActions.onToggleSilenced}
+              title={terminalWorker.silenced ? "Unsilence" : "Silence"}
+              aria-label={terminalWorker.silenced ? "Unsilence agent" : "Silence agent"}
+              aria-pressed={terminalWorker.silenced}
+            >
+              <SilenceIcon crossedOut={terminalWorker.silenced} />
+            </button>
+            <button
+              className="mobile-header-icon danger"
+              type="button"
+              onClick={mobileWorkerActions.onKill}
+              disabled={terminalWorker.status === "stopped"}
+              title="Kill"
+              aria-label="Kill agent"
+            >
+              <SkullIcon />
+            </button>
+          </div>
+        ) : null}
+
+        {terminalWorker && !mobileLayout ? (
           <button
             className="terminal-open-external"
             onClick={() => {
