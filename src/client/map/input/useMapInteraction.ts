@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type Dispatch, type MouseEvent, type PointerEvent, type SetStateAction, type WheelEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type MouseEvent, type PointerEvent, type SetStateAction, type WheelEvent } from "react";
 import type { Worker, WorkerPosition } from "../../../shared/types";
 import type { LoadedOutpostMap } from "../tileMapLoader";
 import type { CharacterSpriteSet } from "../../sprites/spriteLoader";
@@ -7,7 +7,7 @@ import { screenToWorld } from "../viewportMath";
 import type { SelectionBox } from "../selection";
 import { findWorkersInSelectionBox } from "../selection";
 import { findWorkerAtScreenPoint } from "../hitTesting";
-import type { CommandFeedback } from "../renderScene";
+import type { CommandFeedback, TouchMovePreview } from "../renderScene";
 import type { MovementSimulation } from "../runtime/movementSimulation";
 import type { MapDrawState } from "../runtime/useMapRuntime";
 import { formationTargets, planManualMove } from "../commands/moveOrders";
@@ -18,6 +18,8 @@ import {
   keyboardMoveCommitIntervalMs,
   moveSpeedPerTick,
   pointerPanDragThreshold,
+  touchMoveHoldDurationMs,
+  touchMoveHoldTolerancePx,
   spriteBaseSize,
   workerPersonalSpacePx,
   workerRadius
@@ -55,6 +57,7 @@ export interface MapInteraction {
   hover: HoverInfo | null;
   marqueeSelection: SelectionBox | null;
   commandFeedback: CommandFeedback | null;
+  touchMovePreview: TouchMovePreview | null;
   issueManualMoveToWorld: (worker: Worker, targetWorld: WorkerPosition) => boolean;
   nudgeSelectedWorkers: (deltaX: number, deltaY: number) => boolean;
   flushPendingKeyboardMoveCommits: () => void;
@@ -94,7 +97,12 @@ export function useMapInteraction({
   onActivateWorker,
   onMoveOrderIssued
 }: UseMapInteractionInput): MapInteraction {
-  const pointer = useMemo(() => new PointerInteraction({ panDragThreshold: pointerPanDragThreshold }), []);
+  const pointer = useMemo(
+    () => new PointerInteraction({ panDragThreshold: pointerPanDragThreshold, touchMoveHoldTolerancePx }),
+    []
+  );
+  const touchMoveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [touchMovePreview, setTouchMovePreview] = useState<TouchMovePreview | null>(null);
   const lastKeyboardMoveCommitAtRef = useRef(0);
   const pendingKeyboardMoveCommitIdsRef = useRef<Set<string>>(new Set());
 
@@ -229,16 +237,28 @@ export function useMapInteraction({
     [commitWorkerPositions, drawStateRef, selectedWorkerIdsRef, simulation]
   );
 
+  const cancelTouchMove = useCallback(() => {
+    clearTimeout(touchMoveTimerRef.current);
+    touchMoveTimerRef.current = undefined;
+    setTouchMovePreview(null);
+  }, []);
+
+  useEffect(() => () => clearTimeout(touchMoveTimerRef.current), []);
+
   const onPointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
     event.currentTarget.focus();
     const point = readPointerOnCanvas(event);
+    if (event.pointerType === "touch") {
+      cancelTouchMove();
+    }
+    const hitWorker = event.button === 0 ? hitWorkerAt(point) : undefined;
     const result = pointer.pointerDown({
       pointerId: event.pointerId,
       pointerType: event.pointerType,
       button: event.button,
       point,
       modifiers: { shift: event.shiftKey, ctrl: event.ctrlKey, meta: event.metaKey, alt: event.altKey },
-      hitWorkerId: event.button === 0 ? hitWorkerAt(point)?.id : undefined,
+      hitWorkerId: hitWorker?.id,
       hasSelection: selectedWorkerIdsRef.current.size > 0 || Boolean(selectedWorkerId)
     });
     if (result.preventDefault) {
@@ -247,12 +267,32 @@ export function useMapInteraction({
     if (result.capture) {
       event.currentTarget.setPointerCapture(event.pointerId);
     }
+    // Touch: holding a character (rather than tapping or panning) starts a
+    // drag-to-move.
+    if (event.pointerType === "touch" && hitWorker) {
+      const pointerId = event.pointerId;
+      touchMoveTimerRef.current = setTimeout(() => {
+        touchMoveTimerRef.current = undefined;
+        const activated = pointer.activateTouchMove(pointerId);
+        if (activated) {
+          const origin = simulation.getPosition(hitWorker.id) ?? hitWorker.position;
+          setTouchMovePreview({ origin, destination: origin });
+          setHover(null);
+        }
+      }, touchMoveHoldDurationMs);
+    }
   };
 
   const onPointerMove = (event: PointerEvent<HTMLCanvasElement>) => {
     const point = readPointerOnCanvas(event);
     const result = pointer.pointerMove({ pointerId: event.pointerId, point, resolveHit: () => hitWorkerAt(point)?.id });
-    if (result.kind === "pan") {
+    if (result.kind === "pan" || result.kind === "pinch") {
+      cancelTouchMove();
+    }
+    if (result.kind === "touch-move") {
+      const destination = screenToWorld(result.point.x, result.point.y, viewport);
+      setTouchMovePreview((current) => (current ? { ...current, destination } : current));
+    } else if (result.kind === "pan") {
       setConstrainedViewport((current) => ({
         ...current,
         offsetX: current.offsetX + result.deltaX,
@@ -299,9 +339,18 @@ export function useMapInteraction({
     if (result.issueMoveAt) {
       issueManualMoveOrders(result.issueMoveAt);
     }
+    if (result.issueTouchMove) {
+      const { workerId, point } = result.issueTouchMove;
+      const worker = workers.find((candidate) => candidate.id === workerId);
+      if (worker) {
+        issueManualMoveToWorld(worker, screenToWorld(point.x, point.y, viewport));
+      }
+    }
+    cancelTouchMove();
   };
 
   const onPointerCancel = (event: PointerEvent<HTMLCanvasElement>) => {
+    cancelTouchMove();
     if (!pointer.pointerCancel(event.pointerId).cleared) {
       return;
     }
@@ -336,6 +385,7 @@ export function useMapInteraction({
     hover,
     marqueeSelection,
     commandFeedback,
+    touchMovePreview,
     issueManualMoveToWorld,
     nudgeSelectedWorkers,
     flushPendingKeyboardMoveCommits,

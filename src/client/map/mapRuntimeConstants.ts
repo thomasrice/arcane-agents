@@ -11,6 +11,10 @@ export const keyboardPanSpeedPerSecond = 520;
 export const keyboardMoveUnitsPerSecond = (moveSpeedPerTick * 1000) / movementIntervalMs;
 export const keyboardMoveCommitIntervalMs = 160;
 export const pointerPanDragThreshold = 4;
+// Touch: holding a character this long, within this much finger wobble, starts a
+// drag-to-move.
+export const touchMoveHoldDurationMs = 250;
+export const touchMoveHoldTolerancePx = 8;
 export const defaultZoomScale = 1.45;
 export const maxZoomScale = 4.8;
 export const recenterVisibilityPaddingPx = 56;

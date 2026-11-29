@@ -109,6 +109,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     hover,
     marqueeSelection,
     commandFeedback,
+    touchMovePreview,
     issueManualMoveToWorld,
     nudgeSelectedWorkers,
     flushPendingKeyboardMoveCommits,
@@ -215,6 +216,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     controlGroups,
     completionPendingWorkerIds: completionPendingWorkerIdSet,
     commandFeedback,
+    touchMovePreview,
     mapPreviewImage,
     marqueeSelection,
     onPositionCommit

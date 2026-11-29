@@ -4,7 +4,7 @@ import type { LoadedOutpostMap } from "../tileMapLoader";
 import type { CharacterSpriteSet, SpriteDirection } from "../../sprites/spriteLoader";
 import type { ViewportState } from "../viewportMath";
 import type { SelectionBox } from "../selection";
-import { drawScene, type CommandFeedback } from "../renderScene";
+import { drawScene, type CommandFeedback, type TouchMovePreview } from "../renderScene";
 import type { MovementSimulation } from "./movementSimulation";
 import type { WorkerVisualStateTracker } from "../workerVisualState";
 
@@ -33,6 +33,7 @@ export interface MapDrawState {
   controlGroups?: Partial<Record<number, string[]>>;
   completionPendingWorkerIds?: Set<string>;
   commandFeedback: CommandFeedback | null;
+  touchMovePreview: TouchMovePreview | null;
   mapPreviewImage: HTMLImageElement | undefined;
   marqueeSelection: SelectionBox | null;
   onPositionCommit: (workerId: string, position: WorkerPosition) => void;
@@ -152,6 +153,7 @@ export function useMapRuntime({
         animationTick: Math.floor(now / stepIntervalMs),
         walkAnimationTick: Math.floor(now / walkAnimationIntervalMs),
         commandFeedback: draw.commandFeedback,
+        touchMovePreview: draw.touchMovePreview,
         mapPreviewImage: draw.mapPreviewImage,
         activityOverlayStateByWorker,
         marqueeSelection: draw.marqueeSelection,

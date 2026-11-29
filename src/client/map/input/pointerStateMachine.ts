@@ -21,7 +21,7 @@ export interface PointerModifiers {
   alt: boolean;
 }
 
-type DragMode = "pan" | "click" | "marquee" | "touch";
+type DragMode = "pan" | "click" | "marquee" | "touch" | "touch-move";
 
 interface DragState {
   pointerId: number;
@@ -78,7 +78,8 @@ export type PointerMoveResult =
   | { kind: "dragging" }
   | { kind: "pan"; deltaX: number; deltaY: number }
   | { kind: "pinch"; midpoint: PointerVector; deltaX: number; deltaY: number; zoomFactor: number }
-  | { kind: "marquee"; box: SelectionBox };
+  | { kind: "marquee"; box: SelectionBox }
+  | { kind: "touch-move"; workerId: string; point: PointerVector };
 
 export interface PointerUpInput {
   pointerId: number;
@@ -94,10 +95,14 @@ export interface PointerUpResult {
   select?: string[];
   activateWorkerId?: string;
   issueMoveAt?: PointerVector;
+  /** A long-press drag on a character finished: move it to `point`. */
+  issueTouchMove?: { workerId: string; point: PointerVector };
 }
 
 export interface PointerInteractionConfig {
   panDragThreshold: number;
+  /** Finger wobble allowed while holding a character before it turns into a pan. */
+  touchMoveHoldTolerancePx: number;
 }
 
 const marqueeMinSizePx = 2;
@@ -105,9 +110,11 @@ const marqueeMinSizePx = 2;
 export class PointerInteraction {
   private interaction: InteractionState | null = null;
   private readonly panDragThreshold: number;
+  private readonly touchMoveHoldTolerancePx: number;
 
   constructor(config: Partial<PointerInteractionConfig> = {}) {
     this.panDragThreshold = config.panDragThreshold ?? 4;
+    this.touchMoveHoldTolerancePx = config.touchMoveHoldTolerancePx ?? 8;
   }
 
   pointerDown(input: PointerDownInput): PointerDownResult {
@@ -206,7 +213,16 @@ export class PointerInteraction {
     const deltaY = input.point.y - current.lastY;
     const dragDistance = Math.hypot(input.point.x - current.startX, input.point.y - current.startY);
 
-    if (!current.moved && dragDistance >= this.panDragThreshold) {
+    if (current.mode === "touch-move") {
+      current.moved ||= dragDistance >= this.panDragThreshold;
+      current.lastX = input.point.x;
+      current.lastY = input.point.y;
+      return { kind: "touch-move", workerId: current.clickedWorkerId!, point: input.point };
+    }
+
+    const dragThreshold =
+      current.mode === "touch" && current.clickedWorkerId ? this.touchMoveHoldTolerancePx : this.panDragThreshold;
+    if (!current.moved && dragDistance >= dragThreshold) {
       current.moved = true;
       if (current.mode === "click") {
         current.mode = "marquee";
@@ -264,6 +280,17 @@ export class PointerInteraction {
     }
     this.interaction = null;
 
+    if (current.mode === "touch-move") {
+      return {
+        releaseCapture: true,
+        clearMarquee: false,
+        issueTouchMove:
+          current.moved && current.clickedWorkerId
+            ? { workerId: current.clickedWorkerId, point: { x: current.lastX, y: current.lastY } }
+            : undefined
+      };
+    }
+
     if (current.mode === "pan" && current.moved) {
       return { releaseCapture: true, clearMarquee: false };
     }
@@ -306,6 +333,23 @@ export class PointerInteraction {
     }
 
     return { releaseCapture: true, clearMarquee: false };
+  }
+
+  /** Promote a stationary touch on a character to a drag-to-move once the hold timer fires. */
+  activateTouchMove(pointerId: number): { workerId: string; point: PointerVector } | undefined {
+    const current = this.interaction;
+    if (
+      !current ||
+      current.mode !== "touch" ||
+      current.pointerId !== pointerId ||
+      current.pointerType !== "touch" ||
+      current.moved ||
+      !current.clickedWorkerId
+    ) {
+      return undefined;
+    }
+    current.mode = "touch-move";
+    return { workerId: current.clickedWorkerId, point: { x: current.lastX, y: current.lastY } };
   }
 
   /** Abort the matching active pointer. A remaining pinch finger continues as a pan. */

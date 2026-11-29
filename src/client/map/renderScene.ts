@@ -4,7 +4,12 @@ import type { CharacterSpriteSet } from "../sprites/spriteLoader";
 import type { SelectionBox } from "./selection";
 import { clamp, type ViewportState } from "./viewportMath";
 import type { ActivityOverlayRenderState, WorkerMotion } from "./workerVisualState";
-import { drawCommandFeedbackLayer, type CommandFeedback } from "./render/layers/commandFeedbackLayer";
+import {
+  drawCommandFeedbackLayer,
+  drawTouchMovePreviewLayer,
+  type CommandFeedback,
+  type TouchMovePreview
+} from "./render/layers/commandFeedbackLayer";
 import {
   drawSelectedWorkerOutline,
   drawWorker,
@@ -24,7 +29,7 @@ import { isWorkerBehindAnyOcclusionRect } from "./render/layers/occlusion";
 const fadingWorkerDurationMs = 420;
 const occludedGhostAlpha = 0.44;
 
-export type { CommandFeedback };
+export type { CommandFeedback, TouchMovePreview };
 
 export interface DrawSceneInput {
   context: CanvasRenderingContext2D;
@@ -47,6 +52,7 @@ export interface DrawSceneInput {
   animationTick: number;
   walkAnimationTick: number;
   commandFeedback: CommandFeedback | null;
+  touchMovePreview: TouchMovePreview | null;
   mapPreviewImage: HTMLImageElement | undefined;
   activityOverlayStateByWorker: Record<string, ActivityOverlayRenderState | undefined>;
   marqueeSelection: SelectionBox | null;
@@ -80,6 +86,7 @@ export function drawScene({
   animationTick,
   walkAnimationTick,
   commandFeedback,
+  touchMovePreview,
   mapPreviewImage,
   activityOverlayStateByWorker,
   marqueeSelection,
@@ -96,6 +103,9 @@ export function drawScene({
 
   if (commandFeedback) {
     drawCommandFeedbackLayer(context, viewport, commandFeedback, nowMs);
+  }
+  if (touchMovePreview) {
+    drawTouchMovePreviewLayer(context, viewport, touchMovePreview, nowMs);
   }
 
   context.textAlign = "center";

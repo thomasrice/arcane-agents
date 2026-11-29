@@ -10,6 +10,46 @@ export interface CommandFeedback {
   path?: WorkerPosition[];
 }
 
+export interface TouchMovePreview {
+  origin: WorkerPosition;
+  destination: WorkerPosition;
+}
+
+/** Shown while a held touch drags out a destination; release replaces it with the walked path. */
+export function drawTouchMovePreviewLayer(
+  context: CanvasRenderingContext2D,
+  viewport: ViewportState,
+  preview: TouchMovePreview,
+  nowMs: number
+): void {
+  const origin = worldToScreen(preview.origin.x, preview.origin.y, viewport);
+  const destination = worldToScreen(preview.destination.x, preview.destination.y, viewport);
+  const pulse = 0.5 + Math.sin(nowMs / 110) * 0.5;
+
+  context.save();
+  context.lineCap = "round";
+  context.setLineDash([6 * viewport.scale, 7 * viewport.scale]);
+  context.strokeStyle = "rgba(174, 244, 212, 0.8)";
+  context.lineWidth = Math.max(2, 2.4 * viewport.scale);
+  context.beginPath();
+  context.moveTo(origin.x, origin.y);
+  context.lineTo(destination.x, destination.y);
+  context.stroke();
+  context.setLineDash([]);
+
+  context.strokeStyle = `rgba(174, 244, 212, ${0.72 + pulse * 0.22})`;
+  context.lineWidth = Math.max(1.4, 2.2 * viewport.scale);
+  context.beginPath();
+  context.arc(destination.x, destination.y, Math.max(14, (15 + pulse * 4) * viewport.scale), 0, Math.PI * 2);
+  context.stroke();
+
+  context.fillStyle = "rgba(201, 255, 226, 0.7)";
+  context.beginPath();
+  context.arc(destination.x, destination.y, Math.max(4, 5 * viewport.scale), 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+}
+
 export function drawCommandFeedbackLayer(
   context: CanvasRenderingContext2D,
   viewport: ViewportState,
