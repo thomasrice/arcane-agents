@@ -4,6 +4,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { isMobileLayoutViewport } from "../app/mobileLayout";
 import { ViewerClipboardProvider } from "../terminal/clipboardProvider";
+import { attachTerminalTouchScroll } from "../terminal/touchScroll";
 
 const shiftEnterSequence = "\n";
 const tokyoNightTheme = {
@@ -198,7 +199,14 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
 
     observer.observe(containerRef.current);
 
+    const container = containerRef.current;
+    const detachTouchScroll = attachTerminalTouchScroll(
+      container,
+      () => container.querySelector(".xterm-rows > div")?.getBoundingClientRect().height || 13
+    );
+
     return () => {
+      detachTouchScroll();
       observer.disconnect();
       if (fitRafRef.current) {
         cancelAnimationFrame(fitRafRef.current);
