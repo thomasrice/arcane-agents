@@ -87,7 +87,7 @@ describe("codexAdapter.detect", () => {
     "",
     "› Run /review on my current changes",
     "",
-    "  gpt-5.5 high · ~/minotaur/taurient-worktrees/security-master · Goal paused (/goal resume)"
+    "  gpt-5.5 high · ~/code/app-worktrees/security-master · Goal paused (/goal resume)"
   ].join("\n");
 
   it("reads the current Codex active pane as an active turn", () => {

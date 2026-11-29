@@ -72,7 +72,7 @@ function createRichConfig(): ResolvedConfig {
     ...base,
     projects: {
       ...base.projects,
-      web: { path: "/home/thomas/code/web-app", shortName: "web", label: "Web App", source: "config" }
+      web: { path: "/home/dev/code/web-app", shortName: "web", label: "Web App", source: "config" }
     },
     runtimes: {
       ...base.runtimes,
@@ -376,7 +376,7 @@ describe("OrchestratorService.reconcileWithTmux", () => {
       projectId: "web",
       runtimeId: "claude",
       runtimeLabel: "Claude Runtime",
-      projectPath: "/home/thomas/code/web-app"
+      projectPath: "/home/dev/code/web-app"
     };
     const tmux = createTmux({ managedSession: true, managedWindows: [managedWindow] });
 
@@ -393,7 +393,7 @@ describe("OrchestratorService.reconcileWithTmux", () => {
       id: "adopt-web-1",
       name: "web-claude-a1b2",
       projectId: "web",
-      projectPath: "/home/thomas/code/web-app",
+      projectPath: "/home/dev/code/web-app",
       runtimeId: "claude",
       runtimeLabel: "Claude Runtime",
       command: ["claude"],
@@ -423,7 +423,7 @@ describe("OrchestratorService.reconcileWithTmux", () => {
       window: "cool-project-shell-x",
       pane: "%5",
       // no workerId / projectId / runtimeId / runtimeLabel metadata
-      projectPath: "/home/thomas/code/cool-project"
+      projectPath: "/home/dev/code/cool-project"
     };
     const tmux = createTmux({ managedSession: true, managedWindows: [managedWindow] });
 
@@ -439,9 +439,9 @@ describe("OrchestratorService.reconcileWithTmux", () => {
 
     expect(adopted).toMatchObject({
       name: "cool-project-shell-x",
-      // basename("/home/thomas/code/cool-project") -> slugified -> "cool-project"
+      // basename("/home/dev/code/cool-project") -> slugified -> "cool-project"
       projectId: "cool-project",
-      projectPath: "/home/thomas/code/cool-project",
+      projectPath: "/home/dev/code/cool-project",
       // no runtime metadata + config has a "shell" runtime -> falls back to shell
       runtimeId: "shell",
       runtimeLabel: "Shell",
@@ -458,7 +458,7 @@ describe("OrchestratorService.reconcileWithTmux", () => {
     // applies it to config. The observable config outcome is identical: after
     // reconcile the discovered project is registered.
     expect(service.getConfig().projects["cool-project"]).toEqual({
-      path: "/home/thomas/code/cool-project",
+      path: "/home/dev/code/cool-project",
       shortName: "cool-pro",
       label: "cool-project",
       source: "discovered"
@@ -622,7 +622,7 @@ describe("OrchestratorService.reconcileWithTmux", () => {
         projectId: "web",
         runtimeId: "claude",
         runtimeLabel: "Claude Runtime",
-        projectPath: "/home/thomas/code/web-app"
+        projectPath: "/home/dev/code/web-app"
       }
     ];
 

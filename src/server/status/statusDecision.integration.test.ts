@@ -619,7 +619,7 @@ describe("status decision — generic shell worker", () => {
     const output = [
       "$ kamal deploy",
       "INFO First web container is healthy",
-      "INFO Waiting for read-through-worker on taurient..."
+      "INFO Waiting for read-through-worker on app..."
     ].join("\n");
 
     const result = evaluate({
@@ -705,10 +705,10 @@ describe("status decision — generic shell worker", () => {
     // Foreground command is a shell, so scrollback history signals are suppressed:
     // "git status" in the buffer must not read as working.
     const output = [
-      "thomas@asterion ~/code $ git status",
+      "dev@workstation ~/code $ git status",
       "On branch main",
       "nothing to commit, working tree clean",
-      "thomas@asterion ~/code $"
+      "dev@workstation ~/code $"
     ].join("\n");
 
     const result = evaluate({ runtime: "shell", output, currentCommand: "bash", outputQuietForMs: 3_000 });
@@ -725,7 +725,7 @@ describe("status decision — generic shell worker", () => {
       "Updating Codex...",
       "Update ran successfully",
       "Please restart Codex.",
-      "thomas@asterion ~/code ➜"
+      "dev@workstation ~/code ➜"
     ].join("\n");
 
     const result = evaluate({ runtime: "shell", output, currentCommand: "bash", outputQuietForMs: 3_000 });
@@ -830,7 +830,7 @@ describe("status decision — Codex hosted as a bare `node` pane", () => {
   ].join("\n");
 
   const currentFinishedCodexNodePane = [
-    "• Ran cd ~/minotaur/taurient && ./kamal app details -d peons",
+    "• Ran cd ~/code/app && ./kamal app details -d peons",
     "  └ all five peon roles are running",
     "",
     "─ Worked for 14m 15s ─",
@@ -844,7 +844,7 @@ describe("status decision — Codex hosted as a bare `node` pane", () => {
     pid: 5150,
     runtime: "codex",
     command: "node",
-    args: "node /home/thomas/.local/share/npm/lib/node_modules/@openai/codex/bin/codex.js"
+    args: "node /home/dev/.local/share/npm/lib/node_modules/@openai/codex/bin/codex.js"
   };
 
   it("classifies the node pane as codex and reads an active turn as working (not parsed scrollback)", () => {
@@ -972,7 +972,7 @@ describe("status decision — oh-my-pi (omp) hosted as a bare `node` pane", () =
     pid: 6161,
     runtime: "omp",
     command: "node",
-    args: "node /home/thomas/.local/share/oh-my-pi/bin/omp.js"
+    args: "node /home/dev/.local/share/oh-my-pi/bin/omp.js"
   };
 
   it("classifies the node pane as omp and reads an active turn as working (not parsed scrollback)", () => {

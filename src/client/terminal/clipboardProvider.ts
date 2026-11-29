@@ -49,7 +49,7 @@ function liveClipboardContext(): ClipboardContext {
 /**
  * `navigator.clipboard` only exists in a secure context (https, or localhost /
  * 127.0.0.1). Reaching the app over plain http to a hostname — the Tailscale
- * case, `http://asterion:7600` — leaves it undefined, so we fall back to the
+ * case, `http://workstation:7600` — leaves it undefined, so we fall back to the
  * legacy execCommand path, which still works within the transient user
  * activation from the mouse-drag that produced the selection.
  */

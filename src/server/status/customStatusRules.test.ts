@@ -8,7 +8,7 @@ function worker(overrides: Partial<Worker> = {}): Worker {
     name: "worker-1",
     displayName: "Mithril",
     projectId: "home",
-    projectPath: "/home/thomas",
+    projectPath: "/home/dev",
     runtimeId: "shell",
     runtimeLabel: "Shell",
     command: ["bash"],

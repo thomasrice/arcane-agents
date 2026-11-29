@@ -31,7 +31,7 @@ afterEach(() => {
 
 describe("classifyPaneProcess", () => {
   it("classifies an interpreter pane whose own argv is a codex CLI", async () => {
-    psReturning("node node /home/thomas/.local/share/npm/lib/node_modules/@openai/codex/bin/codex.js");
+    psReturning("node node /home/dev/.local/share/npm/lib/node_modules/@openai/codex/bin/codex.js");
 
     const result = await classifyPaneProcess(4242);
 
@@ -39,12 +39,12 @@ describe("classifyPaneProcess", () => {
       pid: 4242,
       runtime: "codex",
       command: "node",
-      args: "node /home/thomas/.local/share/npm/lib/node_modules/@openai/codex/bin/codex.js"
+      args: "node /home/dev/.local/share/npm/lib/node_modules/@openai/codex/bin/codex.js"
     });
   });
 
   it("classifies an interpreter pane whose own argv is the claude CLI", async () => {
-    psReturning("node node /home/thomas/.local/share/npm/lib/node_modules/@anthropic-ai/claude-code/cli.js");
+    psReturning("node node /home/dev/.local/share/npm/lib/node_modules/@anthropic-ai/claude-code/cli.js");
 
     const result = await classifyPaneProcess(4243);
 
@@ -52,7 +52,7 @@ describe("classifyPaneProcess", () => {
   });
 
   it("classifies an interpreter pane whose own argv is the oh-my-pi (omp) CLI", async () => {
-    psReturning("node node /home/thomas/.local/share/oh-my-pi/bin/omp.js");
+    psReturning("node node /home/dev/.local/share/oh-my-pi/bin/omp.js");
 
     const result = await classifyPaneProcess(4245);
 
@@ -68,13 +68,13 @@ describe("classifyPaneProcess", () => {
   });
 
   it("returns undefined for an interpreter pane running an unrelated node script", async () => {
-    psReturning("node node /home/thomas/code/some-project/build.js");
+    psReturning("node node /home/dev/code/some-project/build.js");
 
     expect(await classifyPaneProcess(4244)).toBeUndefined();
   });
 
   it("inspects the pane pid's OWN process — a single ps, never descending into children", async () => {
-    psReturning("node node /home/thomas/.local/share/npm/lib/node_modules/@openai/codex/bin/codex.js");
+    psReturning("node node /home/dev/.local/share/npm/lib/node_modules/@openai/codex/bin/codex.js");
 
     await classifyPaneProcess(4242);
 
@@ -104,7 +104,7 @@ describe("resolvePaneAgentRuntimeProcess", () => {
         return { stdout: "5252\n", stderr: "" };
       }
       if (command === "ps" && args.at(-1) === "5252") {
-        return { stdout: "bun /home/thomas/.cache/.bun/bin/omp\n", stderr: "" };
+        return { stdout: "bun /home/dev/.cache/.bun/bin/omp\n", stderr: "" };
       }
       return { stdout: "\n", stderr: "" };
     });
@@ -118,7 +118,7 @@ describe("resolvePaneAgentRuntimeProcess", () => {
 
   it("does not search descendants of an unrelated interpreter process", async () => {
     execFileHook.mockResolvedValue({
-      stdout: "node node /home/thomas/code/project/build.js\n",
+      stdout: "node node /home/dev/code/project/build.js\n",
       stderr: ""
     });
 

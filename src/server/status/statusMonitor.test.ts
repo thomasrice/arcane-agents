@@ -466,7 +466,7 @@ describe("StatusMonitor", () => {
         output: "CURRENT-PANE",
         currentCommand: "claude",
         transcriptAttachment: {
-          path: "/home/thomas/.claude/projects/project/session.jsonl",
+          path: "/home/dev/.claude/projects/project/session.jsonl",
           kind: "runtime-session",
           strength: "strong"
         }
@@ -492,7 +492,7 @@ describe("StatusMonitor", () => {
     expect(currentView.document.fixture?.output).toBe("CURRENT-PANE");
     expect(currentView.document.fixture?.priorStatus).toBe("idle");
     expect(monitor.getWorkerStatusDebug(worker.id)?.transcriptAttachment).toEqual({
-      path: "/home/thomas/.claude/projects/project/session.jsonl",
+      path: "/home/dev/.claude/projects/project/session.jsonl",
       kind: "runtime-session",
       strength: "strong"
     });

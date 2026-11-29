@@ -12,7 +12,7 @@ describe("claudeAdapter.detect", () => {
     const output = [
       "✻ Sautéed for 11m 3s",
       "",
-      "❯ Run ~/bin/merge from the current Taurient worktree to rebase it and fast-forward merge it into master.",
+      "❯ Run ~/bin/merge from the current feature worktree to rebase it and fast-forward merge it into master.",
       "",
       "✢ Wrangling…",
       "  ⎿  Tip: Working with HTML/CSS? Install the frontend-design plugin:",
@@ -21,7 +21,7 @@ describe("claudeAdapter.detect", () => {
       "─────────────────────────",
       "❯ ",
       "─────────────────────────",
-      "  thomas@thomasrice.com · Opus 4.8 · personal-assistant(master) · ctx 68% · 5h 84% left (19m) · wk 30% left (90h29m)",
+      "  dev@example.com · Opus 4.8 · my-project(master) · ctx 68% · 5h 84% left (19m) · wk 30% left (90h29m)",
       "  -- INSERT -- ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents"
     ].join("\n");
 
@@ -39,7 +39,7 @@ describe("claudeAdapter.detect", () => {
       "─────────────────────────",
       "❯ ",
       "─────────────────────────",
-      "  thomas@minotaurcapital.com · Fable 5 · arcane-agents(main) · ctx 53% · 5h 86% left (3h52m) · wk 40% left (126h22m)",
+      "  dev@example.com · Fable 5 · arcane-agents(main) · ctx 53% · 5h 86% left (3h52m) · wk 40% left (126h22m)",
       "  -- INSERT -- ⏵⏵ bypass permissions on · 1 shell · ← for agents"
     ].join("\n");
 
@@ -57,7 +57,7 @@ describe("claudeAdapter.detect", () => {
       "─────────────────────────",
       "❯ ",
       "─────────────────────────",
-      "  thomas@thomasrice.com · Opus 4.8 · personal-assistant(master) · ctx 68% · 5h 84% left (19m) · wk 30% left (90h29m)",
+      "  dev@example.com · Opus 4.8 · my-project(master) · ctx 68% · 5h 84% left (19m) · wk 30% left (90h29m)",
       "  -- INSERT -- ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents"
     ].join("\n");
 

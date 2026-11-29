@@ -5,7 +5,7 @@ import { planReconciliation, type ReconciliationInput } from "./planReconciliati
 
 const configProjects: Record<string, ProjectConfig> = {
   pa: { path: "/tmp/pa", shortName: "pa" },
-  web: { path: "/home/thomas/code/web-app", shortName: "web", label: "Web App", source: "config" }
+  web: { path: "/home/dev/code/web-app", shortName: "web", label: "Web App", source: "config" }
 };
 
 const configRuntimes: Record<string, RuntimeConfig> = {
@@ -46,7 +46,7 @@ function createInput(overrides: Partial<ReconciliationInput> = {}): Reconciliati
     configRuntimes,
     sessionName: "arcane-agents",
     nowIso: "2026-07-18T00:00:00.000Z",
-    cwd: "/home/thomas/fallback",
+    cwd: "/home/dev/fallback",
     generateWorkerId: () => `generated-${(idCounter += 1)}`,
     allocateAvatar: () => "knight",
     allocatePosition: () => ({ x: 1, y: 2 }),
@@ -138,7 +138,7 @@ describe("planReconciliation", () => {
       projectId: "web",
       runtimeId: "claude",
       runtimeLabel: "Claude Runtime",
-      projectPath: "/home/thomas/code/web-app"
+      projectPath: "/home/dev/code/web-app"
     };
 
     const plan = planReconciliation(createInput({ liveWindows: [liveWindow] }));
@@ -165,7 +165,7 @@ describe("planReconciliation", () => {
         {
           window: "cool-project-shell-x",
           pane: "%5",
-          projectPath: "/home/thomas/code/cool-project"
+          projectPath: "/home/dev/code/cool-project"
         }
       ]
     });
@@ -184,7 +184,7 @@ describe("planReconciliation", () => {
     // The planner emits the discovered project instead of mutating config.
     expect(plan.discoveredProjects).toEqual({
       "cool-project": {
-        path: "/home/thomas/code/cool-project",
+        path: "/home/dev/code/cool-project",
         shortName: "cool-pro",
         label: "cool-project",
         source: "discovered"
