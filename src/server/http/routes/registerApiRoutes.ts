@@ -31,6 +31,9 @@ function respondWorker(res: Response, hub: RealtimeHub, worker: Worker): void {
   res.json(worker);
 }
 
+// Enough scrollback for a long agent turn without sending megabytes to a phone.
+const workerTextLines = 3000;
+
 export function registerApiRoutes(app: express.Express, { orchestrator, hub, statusMonitor }: RegisterApiRoutesDeps): void {
   const packageVersion = readPackageVersion();
 
@@ -161,6 +164,13 @@ export function registerApiRoutes(app: express.Express, { orchestrator, hub, sta
   app.post("/api/workers/:workerId/completion-reviewed", asyncRoute((req, res) => {
     const worker = orchestrator.markCompletionReviewed(req.params.workerId);
     respondWorker(res, hub, worker);
+  }));
+
+  // Plain text of a worker's pane (screen and scrollback), so a phone can select
+  // and copy it natively; the terminal canvas itself is not selectable by touch.
+  app.get("/api/workers/:workerId/text", asyncRoute(async (req, res) => {
+    const text = await orchestrator.captureWorkerText(req.params.workerId, workerTextLines);
+    res.json({ text });
   }));
 
   app.post("/api/workers/:workerId/open-terminal", asyncRoute(async (req, res) => {

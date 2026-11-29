@@ -92,6 +92,11 @@ export function markWorkerCompletionReviewed(workerId: string): Promise<Worker> 
   });
 }
 
+export async function fetchWorkerText(workerId: string): Promise<string> {
+  const response = await requestJson<{ text: string }>(`/api/workers/${workerId}/text`);
+  return response.text;
+}
+
 export function openWorkerInTerminal(workerId: string): Promise<{ ok: true }> {
   return requestJson<{ ok: true }>(`/api/workers/${workerId}/open-terminal`, {
     method: "POST"

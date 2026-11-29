@@ -247,6 +247,11 @@ export class TmuxAdapter {
     return this.runTmux(["capture-pane", "-t", this.target(ref), "-p", "-S", `-${Math.max(1, lines)}`]);
   }
 
+  /** Screen plus scrollback as readable text: wrapped lines are joined (-J). */
+  async capturePaneText(ref: TmuxRef, lines: number): Promise<string> {
+    return this.runTmux(["capture-pane", "-t", this.target(ref), "-p", "-J", "-S", `-${Math.max(1, lines)}`]);
+  }
+
   async captureVisiblePane(ref: TmuxRef): Promise<string> {
     return this.runTmux(["capture-pane", "-t", this.target(ref), "-p"]);
   }

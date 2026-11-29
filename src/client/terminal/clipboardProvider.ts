@@ -57,7 +57,7 @@ export function chooseClipboardWriteStrategy(context: ClipboardContext = liveCli
   return context.isSecureContext && context.hasAsyncClipboard ? "async-api" : "exec-command";
 }
 
-async function writeToClipboard(text: string): Promise<void> {
+export async function writeToClipboard(text: string): Promise<void> {
   if (chooseClipboardWriteStrategy() === "async-api") {
     try {
       await navigator.clipboard.writeText(text);
@@ -91,6 +91,8 @@ function writeViaExecCommand(text: string): void {
 
   textarea.focus();
   textarea.select();
+  // iOS Safari ignores select() on a readonly textarea without an explicit range.
+  textarea.setSelectionRange(0, text.length);
   try {
     document.execCommand("copy");
   } catch {

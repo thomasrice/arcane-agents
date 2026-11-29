@@ -8,6 +8,7 @@ import { SilenceIcon } from "./BottomBar";
 import { getCharacterName } from "./goToCharacterSearch";
 import { RallyCommandCard, type RallyCommandHandle } from "./RallyCommandCard";
 import { TerminalPanel, type TerminalPanelHandle } from "./TerminalPanel";
+import { TerminalTextSheet } from "./TerminalTextSheet";
 import { WorkerRosterItem } from "./WorkerRosterItem";
 
 interface TerminalColumnProps {
@@ -59,6 +60,15 @@ function RespawnIcon(): JSX.Element {
   );
 }
 
+function SelectTextIcon(): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <rect x="8" y="8" width="12" height="12" rx="2" />
+      <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+    </svg>
+  );
+}
+
 function SkullIcon(): JSX.Element {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -101,6 +111,12 @@ export function TerminalColumn({
     }
   }, [mobilePanelOpen]);
 
+  const [textSheetOpen, setTextSheetOpen] = useState(false);
+  const terminalWorkerId = terminalWorker?.id;
+  useEffect(() => {
+    setTextSheetOpen(false);
+  }, [terminalWorkerId, mobilePanelOpen]);
+
   // Entries keep their roster index so taps and keyboard navigation still address
   // the full list. While filtering, only matching agents show (no summon shortcuts).
   const filterTerm = mobileLayout ? rosterFilter.trim().toLowerCase() : "";
@@ -118,7 +134,11 @@ export function TerminalColumn({
   const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
     const touch = event.touches[0];
     swipeStartRef.current =
-      mobilePanelOpen && event.touches.length === 1 && touch && !startsInHorizontalScroller(event.target, event.currentTarget)
+      mobilePanelOpen &&
+      !textSheetOpen &&
+      event.touches.length === 1 &&
+      touch &&
+      !startsInHorizontalScroller(event.target, event.currentTarget)
         ? { x: touch.clientX, y: touch.clientY, viewportWidth: window.innerWidth }
         : null;
   };
@@ -172,6 +192,15 @@ export function TerminalColumn({
 
         {mobileLayout && terminalWorker && selectedWorkers.length === 1 ? (
           <div className="mobile-header-actions">
+            <button
+              className="mobile-header-icon"
+              type="button"
+              onClick={() => setTextSheetOpen(true)}
+              title="Select text"
+              aria-label="Select and copy text"
+            >
+              <SelectTextIcon />
+            </button>
             <button className="mobile-header-icon" type="button" onClick={mobileWorkerActions.onRename} title="Rename" aria-label="Rename agent">
               <PencilIcon />
             </button>
@@ -330,6 +359,10 @@ export function TerminalColumn({
           )}
         </div>
       )}
+
+      {mobileLayout && terminalWorker && textSheetOpen ? (
+        <TerminalTextSheet workerId={terminalWorker.id} onClose={() => setTextSheetOpen(false)} />
+      ) : null}
     </div>
   );
 }

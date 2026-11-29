@@ -214,6 +214,12 @@ export class OrchestratorService {
     return updated;
   }
 
+  async captureWorkerText(workerId: string, lines: number): Promise<string> {
+    const worker = this.requireWorker(workerId);
+    const text = await this.tmux.capturePaneText(worker.tmuxRef, lines);
+    return text.replace(/\s+$/, "");
+  }
+
   async openInExternalTerminal(workerId: string): Promise<void> {
     const worker = this.requireWorker(workerId);
     try {
