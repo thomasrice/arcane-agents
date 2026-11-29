@@ -2,6 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 
 import { ClipboardAddon } from "@xterm/addon-clipboard";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
+import { isMobileLayoutViewport } from "../app/mobileLayout";
 import { ViewerClipboardProvider } from "../terminal/clipboardProvider";
 
 const shiftEnterSequence = "\n";
@@ -61,6 +62,11 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
     ref,
     () => ({
       focus: () => {
+        // On phones a programmatic focus pops the on-screen keyboard over the
+        // terminal just opened; there a tap on the terminal focuses it instead.
+        if (isMobileLayoutViewport()) {
+          return;
+        }
         focusTerminal();
         setTimeout(() => {
           focusTerminal();
@@ -151,7 +157,8 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
       cursorBlink: false,
       cursorStyle: "block",
       cursorInactiveStyle: "block",
-      fontSize: 13,
+      // Smaller on phones so a useful number of columns fits the narrow screen.
+      fontSize: isMobileLayoutViewport() ? 11 : 13,
       lineHeight: 1,
       theme: tokyoNightTheme
     });

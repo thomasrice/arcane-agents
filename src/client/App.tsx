@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { killFadeDurationMs, splitPaneDividerWidthPx } from "./app/constants";
+import { useMobileLayout, useVisualViewportHeight } from "./app/mobileLayout";
 import type { RosterEntry } from "./app/types";
 import { AppDialogs } from "./components/AppDialogs";
 import { MapColumn } from "./components/MapColumn";
@@ -38,6 +39,12 @@ export default function App(): JSX.Element {
   const mapColumnRatio = useAppStore((state) => state.mapColumnRatio);
   const audioVolume = useAppStore((state) => state.audioVolume);
   const syncReviewSession = useAppStore((state) => state.syncReviewSession);
+  const onSelectWorker = useAppStore((state) => state.onSelectWorker);
+
+  const mobileLayout = useMobileLayout();
+  useVisualViewportHeight(mobileLayout);
+  const [mobileRosterOpen, setMobileRosterOpen] = useState(false);
+  const mobilePanelOpen = mobileLayout && (Boolean(terminalWorker) || selectedWorkers.length > 1 || mobileRosterOpen);
 
   const terminalActions = useAppStore(
     useShallow((state) => ({
@@ -155,8 +162,19 @@ export default function App(): JSX.Element {
     [mapColumnRatio]
   );
 
+  const backToMap = useCallback(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    setMobileRosterOpen(false);
+    onSelectWorker(undefined);
+    mapRef.current?.focus();
+  }, [onSelectWorker]);
+
+  const shellClassName = `app-shell${mobileLayout ? " mobile-layout" : ""}${mobilePanelOpen ? " mobile-panel-open" : ""}`;
+
   return (
-    <div ref={appShellRef} className="app-shell" style={appShellStyle}>
+    <div ref={appShellRef} className={shellClassName} style={appShellStyle}>
       <MapColumn
         mapRef={mapRef}
         workerActions={workerActions}
@@ -166,6 +184,8 @@ export default function App(): JSX.Element {
         terminalWorkerId={terminalWorkerId}
         onMoveOrderIssued={playMoveVoiceLine}
         onScatterSelected={scatterSelected}
+        mobileLayout={mobileLayout}
+        onOpenMobileRoster={() => setMobileRosterOpen(true)}
       />
 
       <SplitDivider dragging={splitDividerDragging} handlers={dividerHandlers} />
@@ -186,6 +206,9 @@ export default function App(): JSX.Element {
         onActivateRosterIndex={workerActions.onActivateRosterIndex}
         onOpenSelectedInTerminal={workerActions.onOpenSelectedInTerminal}
         terminalPanelRef={terminalPanelRef}
+        mobileLayout={mobileLayout}
+        mobilePanelOpen={mobilePanelOpen}
+        onBackToMap={backToMap}
       />
 
       <AppDialogs workerActions={workerActions} />

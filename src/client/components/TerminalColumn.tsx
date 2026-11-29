@@ -1,6 +1,7 @@
-import { useMemo, type Ref } from "react";
+import { useMemo, useRef, type Ref, type TouchEvent } from "react";
 import type { Worker } from "../../shared/types";
 import { characterRotationUrl } from "../assetUrls";
+import { isBackToMapSwipe, startsInHorizontalScroller, type SwipeStart } from "../app/mobileLayout";
 import type { RosterEntry } from "../app/types";
 import { formatShortcutSummonActivityText } from "../app/utils";
 import { RallyCommandCard, type RallyCommandHandle } from "./RallyCommandCard";
@@ -23,6 +24,9 @@ interface TerminalColumnProps {
   onActivateRosterIndex: (index: number) => void;
   onOpenSelectedInTerminal: () => void | Promise<void>;
   terminalPanelRef: Ref<TerminalPanelHandle>;
+  mobileLayout: boolean;
+  mobilePanelOpen: boolean;
+  onBackToMap: () => void;
 }
 
 export function TerminalColumn({
@@ -40,8 +44,30 @@ export function TerminalColumn({
   setRosterActiveIndex,
   onActivateRosterIndex,
   onOpenSelectedInTerminal,
-  terminalPanelRef
+  terminalPanelRef,
+  mobileLayout,
+  mobilePanelOpen,
+  onBackToMap
 }: TerminalColumnProps): JSX.Element {
+  const swipeStartRef = useRef<SwipeStart | null>(null);
+
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    swipeStartRef.current =
+      mobilePanelOpen && event.touches.length === 1 && touch && !startsInHorizontalScroller(event.target, event.currentTarget)
+        ? { x: touch.clientX, y: touch.clientY, viewportWidth: window.innerWidth }
+        : null;
+  };
+
+  const handleTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    const touch = event.changedTouches[0];
+    if (start && touch && isBackToMapSwipe(start, touch.clientX, touch.clientY)) {
+      onBackToMap();
+    }
+  };
+
   const completionPendingWorkerIdSet = useMemo(
     () => new Set(completionPendingWorkerIds),
     [completionPendingWorkerIds]
@@ -51,11 +77,19 @@ export function TerminalColumn({
 
   return (
     <div
+      onTouchStart={mobileLayout ? handleTouchStart : undefined}
+      onTouchEnd={mobileLayout ? handleTouchEnd : undefined}
+      aria-hidden={mobileLayout && !mobilePanelOpen ? true : undefined}
       className={`terminal-column${terminalWorker ? " terminal-column-selected" : ""}${
         terminalWorker && terminalFocused ? " terminal-column-focused" : ""
       }`}
     >
       <div className="terminal-header">
+        {mobileLayout ? (
+          <button className="mobile-back-btn" type="button" onClick={onBackToMap} aria-label="Back to map">
+            ‹ Map
+          </button>
+        ) : null}
         <div className="terminal-header-title">
           {selectedWorkers.length > 1 && !terminalWorker
             ? `${selectedWorkers.length} selected agents`

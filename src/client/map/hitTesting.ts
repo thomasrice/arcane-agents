@@ -20,6 +20,10 @@ export function spriteBoundsAtGround(centerX: number, groundY: number, scale: nu
   };
 }
 
+// Characters stay tappable when the map is zoomed out: every sprite's hit box is
+// padded to at least a 44px touch target.
+const minimumTargetSizePx = 44;
+
 export function findWorkerAtScreenPoint(
   screenX: number,
   screenY: number,
@@ -40,7 +44,7 @@ export function findWorkerAtScreenPoint(
 
     if (spriteSet?.hasSprites) {
       const bounds = spriteBoundsAtGround(screenPosition.x, screenPosition.y, viewport.scale, options.spriteBaseSize);
-      const padding = 5 * viewport.scale;
+      const padding = Math.max(5 * viewport.scale, (minimumTargetSizePx - bounds.width) / 2);
       if (
         screenX >= bounds.x - padding &&
         screenX <= bounds.x + bounds.width + padding &&

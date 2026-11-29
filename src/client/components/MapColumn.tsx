@@ -16,6 +16,8 @@ interface MapColumnProps {
   terminalWorkerId: string | undefined;
   onMoveOrderIssued: (workerId: string) => void;
   onScatterSelected: () => void;
+  mobileLayout: boolean;
+  onOpenMobileRoster: () => void;
 }
 
 // The left half of the shell: the map canvas over the selection/summon bottom bar.
@@ -29,7 +31,9 @@ export function MapColumn({
   terminalFocused,
   terminalWorkerId,
   onMoveOrderIssued,
-  onScatterSelected
+  onScatterSelected,
+  mobileLayout,
+  onOpenMobileRoster
 }: MapColumnProps): JSX.Element {
   const config = useAppStore((state) => state.config);
   const activeWorkers = useAppStore(useShallow(selectActiveWorkers));
@@ -54,6 +58,18 @@ export function MapColumn({
 
   return (
     <div className="map-column">
+      {mobileLayout ? (
+        <div className="mobile-map-bar">
+          <button className="mobile-map-bar-btn" type="button" onClick={onOpenMobileRoster}>
+            Agents · {activeWorkers.length}
+          </button>
+          {completionPendingWorkerIds.length > 0 ? (
+            <button className="terminal-ready-chip mobile-ready-chip" type="button" onClick={onOpenMobileRoster}>
+              ✦ {completionPendingWorkerIds.length} ready
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <MapCanvas
         ref={mapRef}
         workers={activeWorkers}
