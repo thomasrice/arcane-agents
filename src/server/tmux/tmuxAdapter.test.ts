@@ -44,4 +44,15 @@ describe("buildFriendlyTmuxDefaults", () => {
     expect(commands.some((command) => command.includes("copy-command"))).toBe(false);
     expect(commands).toContainEqual(["bind-key", "-T", "copy-mode", "MouseDragEnd1Pane", "send-keys", "-X", "copy-selection-and-cancel"]);
   });
+
+  it("binds Shift+PageUp/PageDown/Up/Down in both copy-mode and copy-mode-vi", () => {
+    const commands = buildFriendlyTmuxDefaults();
+
+    for (const table of ["copy-mode", "copy-mode-vi"]) {
+      expect(commands).toContainEqual(["bind-key", "-T", table, "S-PPage", "send-keys", "-X", "page-up"]);
+      expect(commands).toContainEqual(["bind-key", "-T", table, "S-NPage", "send-keys", "-X", "page-down"]);
+      expect(commands).toContainEqual(["bind-key", "-T", table, "S-Up", "send-keys", "-X", "scroll-up"]);
+      expect(commands).toContainEqual(["bind-key", "-T", table, "S-Down", "send-keys", "-X", "scroll-down"]);
+    }
+  });
 });

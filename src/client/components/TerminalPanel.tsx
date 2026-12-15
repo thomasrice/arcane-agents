@@ -4,10 +4,10 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { isMobileLayoutViewport } from "../app/mobileLayout";
 import { ViewerClipboardProvider } from "../terminal/clipboardProvider";
+import { mapCustomTerminalKey } from "../terminal/customKeys";
 import { attachSoftKeyboardInput } from "../terminal/softKeyboardInput";
 import { attachTerminalTouchScroll } from "../terminal/touchScroll";
 
-const shiftEnterSequence = "\n";
 const tokyoNightTheme = {
   background: "#1a1b26",
   foreground: "#c0caf5",
@@ -172,7 +172,8 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
     // viewers work and pane programs can never read the clipboard back.
     terminal.loadAddon(new ClipboardAddon(undefined, new ViewerClipboardProvider()));
     terminal.attachCustomKeyEventHandler((event) => {
-      if (!isShiftEnterEvent(event)) {
+      const sequence = mapCustomTerminalKey(event);
+      if (sequence === undefined) {
         return true;
       }
 
@@ -181,7 +182,7 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
 
       const socket = socketRef.current;
       if (socket?.readyState === WebSocket.OPEN) {
-        socket.send(shiftEnterSequence);
+        socket.send(sequence);
       }
 
       return false;
@@ -286,14 +287,3 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
 
   return <div className="terminal-panel" ref={containerRef} />;
 });
-
-function isShiftEnterEvent(event: KeyboardEvent): boolean {
-  return (
-    event.type === "keydown" &&
-    event.key === "Enter" &&
-    event.shiftKey &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.altKey
-  );
-}

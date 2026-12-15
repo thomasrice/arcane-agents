@@ -363,6 +363,17 @@ export function buildTmuxAttachArgs(
     ["bind-key", "-T", "arcane-terminal", "WheelUpPane", "if-shell", "-F",
       "#{||:#{alternate_on},#{pane_in_mode},#{mouse_any_flag}}", "send-keys -M", "copy-mode -e"],
     ["bind-key", "-T", "arcane-terminal", "WheelDownPane", "send-keys", "-M"],
+    // Keyboard scrollback: pass through to alternate-screen TUIs (Claude Code,
+    // Codex, vim); otherwise enter copy-mode (-e exits at the bottom) when there
+    // is scrollback history, and ignore downward overshoots at the live prompt.
+    ["bind-key", "-T", "arcane-terminal", "S-PPage", "if-shell", "-F", "#{alternate_on}",
+      "send-keys S-PPage", "if-shell -F \"#{>:#{history_size},0}\" \"copy-mode -eu\""],
+    ["bind-key", "-T", "arcane-terminal", "S-NPage", "if-shell", "-F", "#{alternate_on}",
+      "send-keys S-NPage"],
+    ["bind-key", "-T", "arcane-terminal", "S-Up", "if-shell", "-F", "#{alternate_on}",
+      "send-keys S-Up", "if-shell -F \"#{>:#{history_size},0}\" \"copy-mode -e ; send-keys -X scroll-up\""],
+    ["bind-key", "-T", "arcane-terminal", "S-Down", "if-shell", "-F", "#{alternate_on}",
+      "send-keys S-Down"],
     ["attach-session", "-t", viewSession],
     // Set only after attaching: setting this on an unattached session kills it.
     ["set-option", "-t", viewSession, "destroy-unattached", "on"]
@@ -388,7 +399,16 @@ export function buildFriendlyTmuxDefaults(options: FriendlyTmuxDefaultsOptions =
     // trying to overwrite tmux buffers.
     ["set-option", "-s", "set-clipboard", "external"],
     ["bind-key", "-T", "copy-mode", "MouseDragEnd1Pane", "send-keys", "-X", copyAction],
-    ["bind-key", "-T", "copy-mode-vi", "MouseDragEnd1Pane", "send-keys", "-X", copyAction]
+    ["bind-key", "-T", "copy-mode-vi", "MouseDragEnd1Pane", "send-keys", "-X", copyAction],
+    // Keep Shift+PageUp/PageDown/Up/Down scrolling smoothly once inside copy-mode.
+    ["bind-key", "-T", "copy-mode", "S-PPage", "send-keys", "-X", "page-up"],
+    ["bind-key", "-T", "copy-mode", "S-NPage", "send-keys", "-X", "page-down"],
+    ["bind-key", "-T", "copy-mode", "S-Up", "send-keys", "-X", "scroll-up"],
+    ["bind-key", "-T", "copy-mode", "S-Down", "send-keys", "-X", "scroll-down"],
+    ["bind-key", "-T", "copy-mode-vi", "S-PPage", "send-keys", "-X", "page-up"],
+    ["bind-key", "-T", "copy-mode-vi", "S-NPage", "send-keys", "-X", "page-down"],
+    ["bind-key", "-T", "copy-mode-vi", "S-Up", "send-keys", "-X", "scroll-up"],
+    ["bind-key", "-T", "copy-mode-vi", "S-Down", "send-keys", "-X", "scroll-down"]
   ];
 
   if (options.copyCommand) {

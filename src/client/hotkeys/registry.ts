@@ -838,10 +838,16 @@ export function getHotkeyReference(options: { leaveTerminalFocusHotkeys: string[
 
   // The configured leave-terminal-focus chord sits with the other agent actions.
   const agentRows = rowsBySection.get("Agents") ?? [];
-  agentRows.push({
-    keys: options.leaveTerminalFocusHotkeys.join(" / ") || "Not configured",
-    description: "Leave terminal focus; in selected group view, return to the group list"
-  });
+  agentRows.push(
+    {
+      keys: "Shift + PageUp / PageDown / ↑ / ↓",
+      description: "Scroll terminal scrollback by page or line"
+    },
+    {
+      keys: options.leaveTerminalFocusHotkeys.join(" / ") || "Not configured",
+      description: "Leave terminal focus; in selected group view, return to the group list"
+    }
+  );
 
   return referenceSectionOrder.map((title) => ({ title, rows: rowsBySection.get(title) ?? [] }));
 }
