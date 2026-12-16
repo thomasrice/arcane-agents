@@ -7,7 +7,7 @@ import { runInit } from "./cli/commands/init";
 import { runSessions } from "./cli/commands/sessions";
 import { runStatus } from "./cli/commands/status";
 import { runSetup } from "./cli/commands/setup";
-import { runWhispers } from "./cli/commands/whispers";
+import { runWhispers, whisperCommands } from "./cli/commands/whispers";
 import { runSpawn } from "./cli/commands/spawn";
 import { readPackageVersion, resolveAppRoot, setAppRoot } from "./utils/appRoot";
 
@@ -115,8 +115,6 @@ Usage:
   arcane-agents sessions [list|delete <name>]
   arcane-agents status learn-prompt <worker> [options]
   arcane-agents spawn --project <id> --runtime <id> [options] [-- <command...>]
-  arcane-agents whisper <name-or-id> <text>
-  arcane-agents inbox | reply | wait | history [options]
   arcane-agents doctor
   arcane-agents --help
   arcane-agents --version
@@ -129,10 +127,12 @@ Commands:
   sessions   List or delete named sessions
   status     Inspect or calibrate worker status detection
   spawn      Create a Character on the running server, optionally with a prompt
-  whisper    Local direct messages and replies (see whisper --help)
   doctor     Check dependencies and runtime command availability
   help       Show this help message
   version    Print CLI version
+
+${whisperCommands}
+  arcane-agents whisper --help                  See examples, stdin, and read behaviour
 
 Options:
   --session <name>, -s <name>
