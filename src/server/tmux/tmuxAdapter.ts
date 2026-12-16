@@ -144,6 +144,14 @@ export class TmuxAdapter {
     }
   }
 
+  async listCodexPanes(): Promise<string> {
+    return this.runTmux([
+      "list-panes", "-s", "-t", this.config.sessionName,
+      "-F", "#{pane_id}\t#{@arcane_agents_worker_id}\t#{pane_pid}\t#{pane_title}",
+      "-f", "#{&&:#{==:#{pane_current_command},codex},#{@arcane_agents_managed}}"
+    ]);
+  }
+
   async listManagedWindows(): Promise<ManagedWindow[]> {
     if (!(await this.hasManagedSession())) {
       return [];

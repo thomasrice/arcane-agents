@@ -4,6 +4,7 @@ import Database from "better-sqlite3";
 import { whisperPageSize, type Whisper } from "../../../shared/whispers";
 import { getArcaneAgentsPaths } from "../../config/loadConfig";
 import { stripTerminalControlSequences } from "../../status/runtimes/terminalText";
+import { whisperIdentity, type WhisperIdentity } from "../../whispers/codexIdentity";
 import { Mailbox } from "../../whispers/mailbox";
 
 export const whisperCommands = `Whispers · local messages between Characters
@@ -22,7 +23,8 @@ Examples:
   arcane-agents wait --from Reviewer --timeout 5m --peek
   arcane-agents reply 42 "Retested. The filter now persists."
 
-Run inside a Character's terminal. The sender comes from ARCANE_AGENTS_WORKER_ID.
+Run inside a Character's terminal. Arcane identifies your Character automatically.
+Codex uses the current conversation and its live client, including shared app-servers.
 Use exact names (case insensitive) or IDs. Quote text or use - to read stdin.
 Inbox and wait mark the returned page read unless --peek is set. History never does.
 Pages hold up to ${whisperPageSize} messages. Wait accepts s, m or h and exits 2 on timeout.
@@ -97,10 +99,11 @@ async function output(json: boolean, data: unknown, text: string): Promise<void>
   });
 }
 
-async function run(command: string, args: string[], box: Mailbox, self: string): Promise<number> {
+async function run(command: string, args: string[], box: Mailbox, identity: WhisperIdentity): Promise<number> {
+  const { id: self, pane } = identity;
   const options = parseOptions(command, args);
   const [target, text] = options.positionals;
-  box.requireCharacter(self, process.env.TMUX_PANE);
+  box.requireCharacter(self, pane);
 
   if (command === "whisper-hook") {
     const count = box.exists() && box.notify(self);
@@ -123,7 +126,7 @@ async function run(command: string, args: string[], box: Mailbox, self: string):
   if (command === "whisper" || command === "reply") {
     const body = text === "-" ? fs.readFileSync(0, "utf8") : text;
     const draft = command === "reply" ? { replyTo: positiveId(target), body } : { to: target, body };
-    const message = box.send(self, draft, { pane: process.env.TMUX_PANE });
+    const message = box.send(self, draft, { pane });
     await output(options.json, message, `Sent #${message.id} to ${message.recipientName} (${message.recipientId}).`);
     return 0;
   }
@@ -135,7 +138,7 @@ async function run(command: string, args: string[], box: Mailbox, self: string):
   let messages = history ? box.history(self, peer, options.before) : box.unread(self, peer);
   while (command === "wait" && !messages.length && Date.now() < deadline) {
     await delay(Math.min(750, deadline - Date.now()));
-    box.requireCharacter(self, process.env.TMUX_PANE);
+    box.requireCharacter(self, pane);
     messages = box.unread(self, peer);
   }
   const timedOut = command === "wait" && !messages.length;
@@ -151,15 +154,14 @@ export async function runWhispers(command: string, args: string[], sessionName?:
     console.log(usage);
     return 0;
   }
-  const self = process.env.ARCANE_AGENTS_WORKER_ID;
   const session = sessionName ?? process.env.ARCANE_AGENTS_SESSION;
   let db: Database.Database | undefined;
   try {
-    if (!self) throw new Error("Run this command inside an Arcane Character's terminal.");
     if (session && !/^[a-zA-Z0-9_-]+$/.test(session)) throw new Error("Invalid Arcane session name.");
+    const identity = await whisperIdentity(command === "whisper-hook", session);
     const { dbPath } = getArcaneAgentsPaths(session);
     db = new Database(dbPath, { fileMustExist: true, timeout: command === "whisper-hook" ? 100 : 3000 });
-    return await run(command, args, new Mailbox(db), self);
+    return await run(command, args, new Mailbox(db), identity);
   } catch (error) {
     // An absent/closed session must never interrupt the agent's own tool call.
     if (command === "whisper-hook") return 0;

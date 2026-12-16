@@ -6,6 +6,7 @@ import { OrchestratorService } from "../orchestrator/orchestratorService";
 import { WorkerRepository } from "../persistence/workerRepository";
 import { StatusMonitor } from "../status/statusMonitor";
 import { TmuxAdapter } from "../tmux/tmuxAdapter";
+import { CodexWindowIndex } from "../whispers/codexIdentity";
 import { WhisperMonitor } from "../whispers/whisperMonitor";
 import { RealtimeHub } from "../ws/realtimeHub";
 import { TerminalBridge } from "../ws/terminalBridge";
@@ -58,8 +59,12 @@ export async function createServerContext(sessionName?: string): Promise<ServerC
   }
 
   const whispers = new WhisperMonitor(workers, hub, tmux);
+  const codexWindows = new CodexWindowIndex(tmux, paths.cacheDir);
   const statusMonitor = new StatusMonitor({
-    onPollComplete: (decisionFor) => whispers.poll(decisionFor),
+    onPollComplete: (decisionFor) => {
+      void codexWindows.refresh();
+      whispers.poll(decisionFor);
+    },
     workers,
     tmux,
     pollIntervalMs: baseConfig.backend.tmux.pollIntervalMs,
