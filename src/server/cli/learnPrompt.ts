@@ -1,3 +1,4 @@
+import { resolveWorker } from "../resolveWorker";
 import YAML from "yaml";
 import type { PromptSignature, ResolvedConfig, Worker } from "../../shared/types";
 import { applySessionOverrides, getArcaneAgentsPaths, loadResolvedConfig } from "../config/loadConfig";
@@ -190,18 +191,6 @@ export function parseLearnPromptOptions(args: string[]): LearnPromptOptions {
   if (dryRun && yes) throw new Error("--dry-run and --yes cannot be used together.");
   if (json && !dryRun && !yes) throw new Error("--json requires --dry-run or --yes.");
   return { worker, runtime, id, dryRun, yes, json };
-}
-
-export function resolveWorker(workers: Worker[], query: string): Worker {
-  const exactId = workers.find((worker) => worker.id === query);
-  if (exactId) return exactId;
-  const normalized = query.toLocaleLowerCase();
-  const matches = workers.filter((worker) => worker.displayName?.toLocaleLowerCase() === normalized || worker.name.toLocaleLowerCase() === normalized);
-  if (matches.length === 1) return matches[0];
-  if (matches.length > 1) {
-    throw new Error(`Worker '${query}' is ambiguous. Candidates: ${matches.map((worker) => `${worker.id} (${worker.displayName ?? worker.name})`).join(", ")}.`);
-  }
-  throw new Error(`No live worker matches '${query}'.`);
 }
 
 async function fetchCurrentWorkers(config: ResolvedConfig): Promise<Worker[]> {

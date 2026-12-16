@@ -35,7 +35,7 @@ export async function createServerContext(sessionName?: string): Promise<ServerC
   }
 
   const workers = new WorkerRepository(paths.dbPath);
-  const tmux = new TmuxAdapter(baseConfig.backend.tmux);
+  const tmux = new TmuxAdapter(baseConfig.backend.tmux, sessionName);
   await tmux.ensureManagedDefaults();
   const orchestrator = new OrchestratorService(baseConfig, workers, tmux);
   orchestrator.setDiscoveredProjects(initialDiscovery.projects);

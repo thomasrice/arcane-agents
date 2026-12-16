@@ -49,12 +49,12 @@ export interface ManagedWindow {
 export class TmuxAdapter {
   private managedDefaultsConfigured = false;
 
-  constructor(private readonly config: ResolvedConfig["backend"]["tmux"]) {}
+  constructor(private readonly config: ResolvedConfig["backend"]["tmux"], private readonly arcaneSession = "default") {}
 
   async spawnWorker(input: SpawnTmuxInput): Promise<TmuxRef> {
     const target = `${this.config.sessionName}:${input.windowName}`;
     const commandLine = input.command.map(shellQuote).join(" ");
-    const env = `ARCANE_AGENTS_WORKER_ID=${input.workerId}`;
+    const env = ["-e", `ARCANE_AGENTS_WORKER_ID=${input.workerId}`, "-e", `ARCANE_AGENTS_SESSION=${this.arcaneSession}`];
 
     if (await this.hasManagedSession()) {
       await this.runTmux([
@@ -66,8 +66,7 @@ export class TmuxAdapter {
         input.windowName,
         "-c",
         input.projectPath,
-        "-e",
-        env,
+        ...env,
         commandLine
       ]);
     } else {
@@ -81,8 +80,7 @@ export class TmuxAdapter {
         input.windowName,
         "-c",
         input.projectPath,
-        "-e",
-        env,
+        ...env,
         commandLine
       ]);
     }

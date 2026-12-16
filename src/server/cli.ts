@@ -7,8 +7,8 @@ import { runInit } from "./cli/commands/init";
 import { runSessions } from "./cli/commands/sessions";
 import { runStatus } from "./cli/commands/status";
 import { runSetup } from "./cli/commands/setup";
+import { runWhispers } from "./cli/commands/whispers";
 import { runSpawn } from "./cli/commands/spawn";
-import { runStart } from "./cli/commands/start";
 import { readPackageVersion, resolveAppRoot, setAppRoot } from "./utils/appRoot";
 
 function extractSessionFlag(args: string[]): { sessionName: string | undefined; remainingArgs: string[] } {
@@ -67,7 +67,7 @@ async function runCli(): Promise<number> {
   const [command = "start", ...commandArgs] = args;
   switch (command) {
     case "start":
-      return runStart(sessionName);
+      return (await import("./cli/commands/start")).runStart(sessionName);
     case "init":
       return runInit(commandArgs);
     case "setup":
@@ -82,6 +82,13 @@ async function runCli(): Promise<number> {
       return runStatus(commandArgs, sessionName);
     case "spawn":
       return runSpawn(commandArgs, sessionName);
+    case "whisper":
+    case "inbox":
+    case "history":
+    case "wait":
+    case "reply":
+    case "whisper-hook":
+      return runWhispers(command, commandArgs, sessionName);
     case "help":
       printHelp();
       return 0;
@@ -108,6 +115,8 @@ Usage:
   arcane-agents sessions [list|delete <name>]
   arcane-agents status learn-prompt <worker> [options]
   arcane-agents spawn --project <id> --runtime <id> [options] [-- <command...>]
+  arcane-agents whisper <name-or-id> <text>
+  arcane-agents inbox | reply | wait | history [options]
   arcane-agents doctor
   arcane-agents --help
   arcane-agents --version
@@ -120,6 +129,7 @@ Commands:
   sessions   List or delete named sessions
   status     Inspect or calibrate worker status detection
   spawn      Create a Character on the running server, optionally with a prompt
+  whisper    Local direct messages and replies (see whisper --help)
   doctor     Check dependencies and runtime command availability
   help       Show this help message
   version    Print CLI version
