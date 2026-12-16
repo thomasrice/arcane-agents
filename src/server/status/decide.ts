@@ -722,6 +722,9 @@ function collectWorkingEvidence(context: DecisionContext, hasRecoverableParserEr
 
   if (
     context.commandQuietForMs <= commandWarmupWindowMs &&
+    // Launching agy is not a job: counting it as one earns a READY marker before
+    // anything has been asked. Its own screen says when a turn starts.
+    !context.isAntigravitySession &&
     !isShellCommand(context.commandLower) &&
     !isInteractiveCommand(context) &&
     !context.parsed.activity.needsInput &&
