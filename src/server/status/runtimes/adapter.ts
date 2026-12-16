@@ -30,6 +30,11 @@ export interface RuntimeSignals {
    * input prompt. Every other adapter leaves it undefined.
    */
   awaitingApproval?: boolean;
+  /**
+   * Antigravity-only extension: the turn has ended but commands or subagents it
+   * started are still running, and the agent resumes by itself when they finish.
+   */
+  backgroundWork?: boolean;
 }
 
 /**

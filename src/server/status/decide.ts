@@ -57,6 +57,9 @@ const recentErrorSignalWindowMs = 15_000;
 const commandWarmupWindowMs = 2_250;
 const stickyWorkingWindowMs = 3_500;
 const cachedActivityWindowMs = 12_000;
+// A background job this long without any change on screen is more likely a server
+// left running than work the agent is waiting on, so it stops counting as work.
+const backgroundWorkQuietLimitMs = 30 * 60_000;
 
 const fatalRuntimeErrorMatchers: RegExp[] = [
   /^traceback\b/i,
@@ -111,6 +114,7 @@ interface DecisionContext {
   hasAntigravityPromptSignal: boolean;
   hasAntigravityActiveSignal: boolean;
   hasAntigravityInputPrompt: boolean;
+  hasAntigravityBackgroundWork: boolean;
   isClaudeSession: boolean;
   isOpenCodeSession: boolean;
   isCodexSession: boolean;
@@ -155,6 +159,7 @@ function toDecisionContext(worker: Worker, signals: WorkerSignals, nowMs: number
 
   const createdAtMs = Date.parse(worker.createdAt);
   const workerAgeMs = Number.isFinite(createdAtMs) ? Math.max(0, nowMs - createdAtMs) : Number.POSITIVE_INFINITY;
+  const outputQuietForMs = Math.max(0, nowMs - signals.observation.lastOutputChangeAtMs);
 
   return {
     worker,
@@ -188,12 +193,14 @@ function toDecisionContext(worker: Worker, signals: WorkerSignals, nowMs: number
     hasAntigravityPromptSignal: isAntigravitySession && rs.prompt,
     hasAntigravityActiveSignal: isAntigravitySession && rs.active,
     hasAntigravityInputPrompt: isAntigravitySession && Boolean(rs.awaitingInput),
+    hasAntigravityBackgroundWork:
+      isAntigravitySession && Boolean(rs.backgroundWork) && outputQuietForMs <= backgroundWorkQuietLimitMs,
     isClaudeSession,
     isOpenCodeSession,
     isCodexSession,
     isOmpSession,
     isAntigravitySession,
-    outputQuietForMs: Math.max(0, nowMs - signals.observation.lastOutputChangeAtMs),
+    outputQuietForMs,
     commandQuietForMs: Math.max(0, nowMs - signals.observation.lastCommandChangeAtMs),
     workerAgeMs,
     interactiveCommands: signals.interactiveCommands,
@@ -651,6 +658,15 @@ function collectWorkingEvidence(context: DecisionContext, hasRecoverableParserEr
     activityToolCandidates.push("terminal");
   }
 
+  if (context.hasAntigravityBackgroundWork) {
+    strongReasons.push({
+      code: "antigravity-background-work",
+      message: "Antigravity ended its turn but resumes when its background work finishes."
+    });
+    activityTextCandidates.push(context.runtimeActivityText ?? "Waiting on background work");
+    activityToolCandidates.push("terminal");
+  }
+
   if (context.activeRuntimeProcess && !isRuntimeProcessAtRest(context)) {
     strongReasons.push({
       code: "agent-runtime-child-process",
@@ -853,7 +869,12 @@ function detectPromptDominantIdle(context: DecisionContext): StatusReason | unde
     };
   }
 
-  if (context.isAntigravitySession && context.hasAntigravityPromptSignal && !context.hasAntigravityActiveSignal) {
+  if (
+    context.isAntigravitySession &&
+    context.hasAntigravityPromptSignal &&
+    !context.hasAntigravityActiveSignal &&
+    !context.hasAntigravityBackgroundWork
+  ) {
     return {
       code: "antigravity-prompt-idle",
       message: "Antigravity prompt is visible without a fresh active execution signal.",
@@ -931,6 +952,7 @@ function detectIdleBlocker(context: DecisionContext, evidence: WorkingEvidence):
   if (
     context.outputQuietForMs > activeWindowMs &&
     !hasTrustedTranscriptWorkingSignal(context) &&
+    !context.hasAntigravityBackgroundWork &&
     !context.hasLiveGenericProcess
   ) {
     return {
