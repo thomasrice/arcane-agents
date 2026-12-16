@@ -15,6 +15,7 @@ export interface Whisper {
   body: string;
   sentAt: string;
   readAt: string | null;
+  deliveredAt: string | null;
 }
 
 // The realtime feed never carries message bodies. Only the open conversation

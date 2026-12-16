@@ -84,6 +84,7 @@ export async function bootstrap(sessionName?: string): Promise<void> {
 
   const app = createHttpApp(context);
   const server = http.createServer(app);
+  server.once("close", context.whispers.watch(context.paths.dbPath));
   const wsServers = createWsServers(context);
   attachUpgradeHandler(server, wsServers);
 

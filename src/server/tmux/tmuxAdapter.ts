@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import type { ResolvedConfig, TmuxRef } from "../../shared/types";
+import type { Whisper } from "../../shared/whispers";
 import { detectClipboardCopyCommand } from "../platform/clipboard";
 import { shellQuote } from "../platform/shell";
 import { wakeForWhispers } from "./whisperWake";
@@ -250,8 +251,8 @@ export class TmuxAdapter {
     }
   }
 
-  async wakeForWhispers(pane: string, workerId: string, runtime: "claude" | "codex", stillPending: () => boolean): Promise<boolean> {
-    return wakeForWhispers((args) => this.runTmux(args), pane, workerId, runtime, stillPending);
+  async wakeForWhispers(pane: string, message: Whisper, runtime: "claude" | "codex", stillPending: () => boolean): Promise<boolean> {
+    return wakeForWhispers((args, input) => this.runTmux(args, input), pane, message, runtime, stillPending);
   }
 
   async capturePane(ref: TmuxRef, lines = 30): Promise<string> {
@@ -299,10 +300,15 @@ export class TmuxAdapter {
     return `${ref.session}:${ref.window}`;
   }
 
-  private async runTmux(args: string[]): Promise<string> {
-    const { stdout } = await execFileAsync("tmux", buildTmuxArgs(args, this.config), {
+  private async runTmux(args: string[], input?: string): Promise<string> {
+    const result = execFileAsync("tmux", buildTmuxArgs(args, this.config), {
       maxBuffer: 1024 * 1024
     });
+    if (input !== undefined) {
+      // If tmux exits early, the process result reports the command error.
+      result.child.stdin?.on("error", () => {}).end(input);
+    }
+    const { stdout } = await result;
     return stdout.trimEnd();
   }
 

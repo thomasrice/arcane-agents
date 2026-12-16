@@ -33,7 +33,7 @@ function WakeToggle({ worker }: { worker: Worker }): JSX.Element {
     try {
       await setWhisperAutoWake(worker.id, !enabled);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save auto-wake.");
+      setError(err instanceof Error ? err.message : "Could not save direct delivery.");
     } finally {
       setPending(false);
     }
@@ -43,9 +43,11 @@ function WakeToggle({ worker }: { worker: Worker }): JSX.Element {
     <div className="whisper-wake">
       <label>
         <input type="checkbox" role="switch" checked={enabled} disabled={pending} onChange={() => void toggle()} />
-        Auto-wake {getCharacterName(worker)}
+        Direct delivery to {getCharacterName(worker)}
       </label>
-      <small>Start a new Claude or Codex turn for unread mail when the prompt is idle, empty, and unviewed.</small>
+      <small>{enabled
+        ? "Each Whisper starts a turn when the Claude Code or Codex prompt is idle and empty. Other terminals use the inbox."
+        : "Inbox only. This Character can fetch Whispers with arcane-agents inbox."}</small>
       {error && <span role="alert">{error}</span>}
     </div>
   );
@@ -111,7 +113,7 @@ function WhisperLog({ worker, peer, directory, onReply }: {
         {messages?.map((message) => {
           const inbound = message.recipientId === worker.id;
           const sender = directory.byId.get(message.senderId);
-          const unread = inbound && !message.readAt;
+          const unread = inbound && !message.readAt && !message.deliveredAt;
           return (
             <article className={unread ? "whisper-item unread" : "whisper-item"} key={message.id}>
               {sender ? <img alt="" src={characterRotationUrl(sender.avatarType, "south")} /> : <EnvelopeIcon />}
@@ -127,7 +129,10 @@ function WhisperLog({ worker, peer, directory, onReply }: {
                 <footer>
                   <span>#{message.id}{message.replyTo && ` ↳ #${message.replyTo}`}</span>
                   {message.viaOperator && <span>via operator</span>}
-                  <span title={message.readAt ?? undefined}>{message.readAt ? "Read" : "Unread"}</span>
+                  <span title={message.deliveredAt ?? message.readAt ?? undefined}>
+                    {message.deliveredAt ? "Delivered to terminal" : message.readAt ? "Read" :
+                      summary.autoWake.includes(message.recipientId) ? "Queued" : "Unread"}
+                  </span>
                   {inbound && sender && (
                     <button className="whisper-link" aria-label={`Reply to #${message.id}`} onClick={() => onReply(message)}>
                       Reply

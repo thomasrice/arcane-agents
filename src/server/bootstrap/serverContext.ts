@@ -63,7 +63,7 @@ export async function createServerContext(sessionName?: string): Promise<ServerC
   const statusMonitor = new StatusMonitor({
     onPollComplete: (decisionFor) => {
       void codexWindows.refresh();
-      whispers.poll(decisionFor);
+      whispers.refresh(decisionFor);
     },
     workers,
     tmux,

@@ -13,7 +13,9 @@ interface Participant {
 const columns = `id, coalesce(thread_id, id) AS threadId, reply_to AS replyTo,
   sender_id AS senderId, sender_name AS senderName,
   recipient_id AS recipientId, recipient_name AS recipientName,
-  via_operator AS viaOperator, body, sent_at AS sentAt, read_at AS readAt`;
+  via_operator AS viaOperator, body, sent_at AS sentAt, read_at AS readAt, delivered_at AS deliveredAt`;
+
+const pending = "read_at IS NULL AND delivered_at IS NULL";
 
 type MessageRow = Omit<Whisper, "viaOperator"> & { viaOperator: number };
 
@@ -41,21 +43,24 @@ export class Mailbox {
         sent_at TEXT NOT NULL,
         read_at TEXT,
         notified_at TEXT,
+        delivered_at TEXT,
         CHECK (sender_id <> recipient_id)
       );
-      CREATE INDEX IF NOT EXISTS whispers_inbox ON whispers(recipient_id, id) WHERE read_at IS NULL;
       CREATE INDEX IF NOT EXISTS whispers_sent ON whispers(sender_id, id);
       CREATE INDEX IF NOT EXISTS whispers_received ON whispers(recipient_id, id);
-      CREATE TABLE IF NOT EXISTS whisper_wake (
-        worker_id TEXT PRIMARY KEY REFERENCES workers(id) ON DELETE CASCADE,
-        through_id INTEGER NOT NULL DEFAULT 0,
-        last_wake INTEGER NOT NULL DEFAULT 0
+      CREATE TABLE IF NOT EXISTS whisper_inbox_only (
+        worker_id TEXT PRIMARY KEY REFERENCES workers(id) ON DELETE CASCADE
       );
     `);
+    // Pre-delivery mailboxes used read_at only for explicit inbox reads.
+    this.db.transaction(() => {
+      if (!this.exists()) this.db.exec("ALTER TABLE whispers ADD COLUMN delivered_at TEXT");
+      this.db.exec(`CREATE INDEX IF NOT EXISTS whispers_pending ON whispers(recipient_id, id) WHERE ${pending}`);
+    }).immediate();
   }
 
   exists(): boolean {
-    return Boolean(this.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'whispers'").get());
+    return Boolean(this.db.prepare("SELECT 1 FROM pragma_table_info('whispers') WHERE name = 'delivered_at'").get());
   }
 
   participants(): Participant[] {
@@ -118,7 +123,7 @@ export class Mailbox {
   unread(id: string, from?: string): Whisper[] {
     return this.db.prepare<unknown[], MessageRow>(`
       SELECT ${columns} FROM whispers
-      WHERE recipient_id = ? AND read_at IS NULL AND (? IS NULL OR sender_id = ?)
+      WHERE recipient_id = ? AND ${pending} AND (? IS NULL OR sender_id = ?)
       ORDER BY id LIMIT ?
     `).all(id, from ?? null, from ?? null, whisperPageSize).map(fromRow);
   }
@@ -139,7 +144,7 @@ export class Mailbox {
   markRead(id: string, messages: Whisper[]): void {
     if (!messages.length) return;
     this.db.prepare(`
-      UPDATE whispers SET read_at = ? WHERE recipient_id = ? AND read_at IS NULL
+      UPDATE whispers SET read_at = ? WHERE recipient_id = ? AND ${pending}
         AND id IN (${messages.map(() => "?").join(",")})
     `).run(new Date().toISOString(), id, ...messages.map((m) => m.id));
   }
@@ -148,11 +153,11 @@ export class Mailbox {
     // Most PostToolUse calls have nothing to report. Avoid taking the writer
     // lock on the status database for that common path.
     if (!this.db.prepare(`
-      SELECT 1 FROM whispers WHERE recipient_id = ? AND read_at IS NULL AND notified_at IS NULL LIMIT 1
+      SELECT 1 FROM whispers WHERE recipient_id = ? AND ${pending} AND notified_at IS NULL LIMIT 1
     `).get(id)) return 0;
     return this.db.prepare(`
       UPDATE whispers SET notified_at = ? WHERE recipient_id = ?
-        AND read_at IS NULL AND notified_at IS NULL
+        AND ${pending} AND notified_at IS NULL
     `).run(new Date().toISOString(), id).changes;
   }
 
@@ -160,31 +165,32 @@ export class Mailbox {
     const latest = this.db.prepare("SELECT coalesce(max(id), 0) FROM whispers").pluck().get() as number;
     const counts = this.db.prepare<[], { recipient: string; count: number }>(`
       SELECT recipient_id AS recipient, count(*) AS count FROM whispers
-      WHERE read_at IS NULL AND recipient_id IN (SELECT id FROM workers)
+      WHERE ${pending} AND recipient_id IN (SELECT id FROM workers)
       GROUP BY recipient_id ORDER BY recipient_id
     `).all();
-    const autoWake = this.db.prepare("SELECT worker_id FROM whisper_wake ORDER BY worker_id").pluck().all() as string[];
+    const autoWake = this.db.prepare(`
+      SELECT id FROM workers WHERE id NOT IN (SELECT worker_id FROM whisper_inbox_only) ORDER BY id
+    `).pluck().all() as string[];
     return { latest, unread: Object.fromEntries(counts.map((row) => [row.recipient, row.count])), autoWake };
   }
 
   setAutoWake(id: string, enabled: boolean): void {
     this.requireCharacter(id);
-    if (enabled) this.db.prepare("INSERT OR IGNORE INTO whisper_wake(worker_id) VALUES (?)").run(id);
-    else this.db.prepare("DELETE FROM whisper_wake WHERE worker_id = ?").run(id);
+    if (enabled) this.db.prepare("DELETE FROM whisper_inbox_only WHERE worker_id = ?").run(id);
+    else this.db.prepare("INSERT OR IGNORE INTO whisper_inbox_only(worker_id) VALUES (?)").run(id);
   }
 
-  // A successful prompt covers the entire pending batch, including after a
-  // server restart. Only an inbox read actually consumes the messages.
-  pendingWake(id: string): number | undefined {
-    return this.db.prepare(`
-      SELECT m.id FROM whisper_wake w JOIN whispers m ON m.recipient_id = w.worker_id
-      WHERE w.worker_id = ? AND w.last_wake < ? AND m.id > w.through_id AND m.read_at IS NULL
-      ORDER BY m.id DESC LIMIT 1
-    `).pluck().get(id, Date.now() - 60_000) as number | undefined;
+  nextDelivery(id: string): Whisper | undefined {
+    const row = this.db.prepare<[string], MessageRow>(`
+      SELECT ${columns} FROM whispers WHERE recipient_id = ? AND ${pending}
+        AND recipient_id NOT IN (SELECT worker_id FROM whisper_inbox_only)
+      ORDER BY id LIMIT 1
+    `).get(id);
+    return row && fromRow(row);
   }
 
-  recordWake(id: string, through: number): void {
-    this.db.prepare("UPDATE whisper_wake SET through_id = ?, last_wake = ? WHERE worker_id = ?")
-      .run(through, Date.now(), id);
+  recordDelivery(message: Whisper): void {
+    this.db.prepare(`UPDATE whispers SET delivered_at = ? WHERE recipient_id = ? AND id = ? AND ${pending}`)
+      .run(new Date().toISOString(), message.recipientId, message.id);
   }
 }
