@@ -1,3 +1,4 @@
+import type { Whisper, WhisperDraft } from "../shared/whispers";
 import type {
   BroadcastInputResult,
   ResolvedConfig,
@@ -116,4 +117,23 @@ export function broadcastWorkerInput(workerIds: string[], text: string, submit =
 
 export function fetchVoiceLineCatalog(avatarType: string): Promise<VoiceLineCatalog> {
   return requestJson<VoiceLineCatalog>(`/api/avatars/${encodeURIComponent(avatarType)}/voice-lines`);
+}
+
+function whisperPath(id: string): string {
+  return `/api/workers/${encodeURIComponent(id)}/whispers`;
+}
+
+export function fetchWhispers(id: string, peer?: string, before?: number): Promise<Whisper[]> {
+  const query = new URLSearchParams();
+  if (peer) query.set("peer", peer);
+  if (before) query.set("before", String(before));
+  return requestJson<Whisper[]>(`${whisperPath(id)}?${query}`);
+}
+
+export function sendWhisper(id: string, draft: WhisperDraft): Promise<Whisper> {
+  return requestJson<Whisper>(whisperPath(id), { method: "POST", body: JSON.stringify(draft) });
+}
+
+export function setWhisperAutoWake(id: string, enabled: boolean): Promise<{ enabled: boolean }> {
+  return requestJson(`${whisperPath(id)}/auto-wake`, { method: "PATCH", body: JSON.stringify({ enabled }) });
 }

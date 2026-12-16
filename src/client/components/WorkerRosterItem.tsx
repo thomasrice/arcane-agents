@@ -1,4 +1,6 @@
 import type { Worker } from "../../shared/types";
+import { useAppStore } from "../state/appStore";
+import { EnvelopeIcon } from "./WhisperPanel";
 import { characterRotationUrl } from "../assetUrls";
 
 interface WorkerRosterItemProps {
@@ -18,6 +20,7 @@ export function WorkerRosterItem({
   onMouseEnter,
   onClick
 }: WorkerRosterItemProps): JSX.Element {
+  const unread = useAppStore((state) => state.whispers.unread[worker.id]);
   return (
     <button
       className={`worker-roster-item ${active ? "active" : ""}`}
@@ -36,6 +39,9 @@ export function WorkerRosterItem({
         <div className="worker-roster-text">
           <div className="worker-roster-name-row">
             <div className="worker-roster-name">{worker.displayName ?? worker.name}</div>
+            {!!unread && (
+              <span className="whisper-count" title={`${unread} unread Whispers`}><EnvelopeIcon />{unread}</span>
+            )}
             {completionPending ? (
               <span className="worker-complete-badge" title="Finished and waiting for review">
                 READY

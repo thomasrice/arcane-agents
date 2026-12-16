@@ -9,6 +9,8 @@ import { getCharacterName } from "./goToCharacterSearch";
 import { RallyCommandCard, type RallyCommandHandle } from "./RallyCommandCard";
 import { TerminalPanel, type TerminalPanelHandle } from "./TerminalPanel";
 import { TerminalTextSheet } from "./TerminalTextSheet";
+import { useAppStore } from "../state/appStore";
+import { EnvelopeIcon, WhisperPanel } from "./WhisperPanel";
 import { WorkerRosterItem } from "./WorkerRosterItem";
 
 interface TerminalColumnProps {
@@ -103,10 +105,16 @@ export function TerminalColumn({
   }, [mobilePanelOpen]);
 
   const [textSheetOpen, setTextSheetOpen] = useState(false);
+  const [messagesOpen, setMessagesOpen] = useState(false);
+  const unread = useAppStore((state) => terminalWorker ? state.whispers.unread[terminalWorker.id] : 0);
   const terminalWorkerId = terminalWorker?.id;
   useEffect(() => {
     setTextSheetOpen(false);
   }, [terminalWorkerId, mobilePanelOpen]);
+
+  useEffect(() => {
+    setMessagesOpen(false);
+  }, [terminalWorkerId]);
 
   // Entries keep their roster index so taps and keyboard navigation still address
   // the full list. While filtering, only matching agents show (no summon shortcuts).
@@ -181,7 +189,19 @@ export function TerminalColumn({
           </div>
         ) : null}
 
-        {mobileLayout && terminalWorker && selectedWorkers.length === 1 ? (
+        {terminalWorker && (
+          <button type="button" className="whisper-tab" data-local-keys
+            aria-label={messagesOpen ? "Back to terminal" : "Messages"}
+            aria-pressed={messagesOpen}
+            onKeyDown={(event) => { if (event.key === "Escape") setMessagesOpen(false); }}
+            title={messagesOpen ? "Back to terminal" : "Whispers and conversation history"}
+            onClick={() => setMessagesOpen(!messagesOpen)}>
+            {messagesOpen ? <span>‹ Terminal</span> : <><EnvelopeIcon /><span>Messages</span></>}
+            {!messagesOpen && !!unread && <b>{unread}</b>}
+          </button>
+        )}
+
+        {mobileLayout && terminalWorker && !messagesOpen && selectedWorkers.length === 1 ? (
           <div className="mobile-header-actions">
             <button
               className="mobile-header-icon"
@@ -252,6 +272,9 @@ export function TerminalColumn({
 
           <RallyCommandCard ref={rallyCardRef} selectedWorkers={selectedWorkers} />
         </div>
+      ) : terminalWorker && messagesOpen ? (
+        <WhisperPanel key={terminalWorker.id} worker={terminalWorker} workers={activeWorkers}
+          onClose={() => setMessagesOpen(false)} />
       ) : terminalWorker ? (
         <TerminalPanel
           ref={terminalPanelRef}

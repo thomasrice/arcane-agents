@@ -1,3 +1,4 @@
+import type { WhisperSummary } from "../../shared/whispers";
 import { create } from "zustand";
 import type { ResolvedConfig, Worker } from "../../shared/types";
 import { defaultAudioVolume, defaultMapColumnRatio, maxMapColumnRatio, minMapColumnRatio } from "../app/constants";
@@ -28,6 +29,7 @@ export interface AppState {
   // Server-synced data
   config: ResolvedConfig | null;
   workers: Worker[];
+  whispers: WhisperSummary;
   workersHydrated: boolean;
   errorText: string | undefined;
 
@@ -204,6 +206,7 @@ const initialAudioVolumeState = loadAudioVolumeStateFromStorage();
 export const useAppStore = create<AppStore>()((set, get) => ({
   config: null,
   workers: [],
+  whispers: { latest: 0, unread: {}, autoWake: [] },
   workersHydrated: false,
   errorText: undefined,
 

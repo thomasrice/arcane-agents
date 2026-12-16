@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
+import { Mailbox } from "../whispers/mailbox";
 import type { MovementMode, Worker, WorkerPosition, WorkerStatus } from "../../shared/types";
 
 interface WorkerStatusUpdate {
@@ -39,12 +40,15 @@ interface WorkerRow {
 
 export class WorkerRepository {
   private readonly db: Database.Database;
+  readonly mailbox: Mailbox;
 
   constructor(dbPath: string) {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
     this.db = new Database(dbPath);
     this.db.pragma("journal_mode = WAL");
     this.init();
+    this.mailbox = new Mailbox(this.db);
+    this.mailbox.initialise();
   }
 
   listWorkers(): Worker[] {

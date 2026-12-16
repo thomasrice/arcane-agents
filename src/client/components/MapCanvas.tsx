@@ -41,6 +41,7 @@ interface MapCanvasProps {
   terminalFocusedWorkerId?: string;
   controlGroups?: Partial<Record<number, string[]>>;
   completionPendingWorkerIds?: string[];
+  unreadWhispers: Record<string, number>;
   onSelectionChange: (workerIds: string[]) => void;
   onActivateWorker?: (workerId: string) => void;
   onMoveOrderIssued?: (workerId: string) => void;
@@ -58,6 +59,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     terminalFocusedWorkerId,
     controlGroups,
     completionPendingWorkerIds,
+    unreadWhispers,
     onSelectionChange,
     onActivateWorker,
     onMoveOrderIssued,
@@ -215,6 +217,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     terminalFocusedWorkerId,
     controlGroups,
     completionPendingWorkerIds: completionPendingWorkerIdSet,
+    unreadWhispers,
     commandFeedback,
     touchMovePreview,
     mapPreviewImage,
@@ -234,6 +237,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
           </div>
           <div>Status: {hover.worker.status}</div>
           <div>Mode: {hover.worker.movementMode === "wander" ? "Wander" : "Hold"}</div>
+          {unreadWhispers[hover.worker.id] ? <div>{unreadWhispers[hover.worker.id]} unread Whispers</div> : null}
           {hover.worker.activityTool ? <div>Tool: {hover.worker.activityTool}</div> : null}
           {hover.worker.activityPath ? <div>Path: {hover.worker.activityPath}</div> : null}
           {hover.worker.activityText ? <div>{hover.worker.activityText}</div> : null}

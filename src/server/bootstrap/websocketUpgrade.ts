@@ -21,6 +21,7 @@ export function createWsServers(context: ServerContext): WsServers {
       config: context.orchestrator.getConfig()
     };
     context.hub.sendTo(socket, initialEvent);
+    context.hub.sendTo(socket, { type: "whispers", summary: context.workers.mailbox.summary() });
   });
 
   const terminalWss = new WebSocketServer({ noServer: true });

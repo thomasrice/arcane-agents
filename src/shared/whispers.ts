@@ -1,6 +1,8 @@
 export const whisperMaxLength = 16_000;
 export const whisperPageSize = 50;
 
+export type WhisperDraft = { to: string; body: string } | { replyTo: number; body: string };
+
 export interface Whisper {
   id: number;
   threadId: number;

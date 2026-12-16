@@ -6,6 +6,7 @@ import { OrchestratorService } from "../orchestrator/orchestratorService";
 import { WorkerRepository } from "../persistence/workerRepository";
 import { StatusMonitor } from "../status/statusMonitor";
 import { TmuxAdapter } from "../tmux/tmuxAdapter";
+import { WhisperMonitor } from "../whispers/whisperMonitor";
 import { RealtimeHub } from "../ws/realtimeHub";
 import { TerminalBridge } from "../ws/terminalBridge";
 
@@ -16,6 +17,7 @@ export interface ServerContext {
   tmux: TmuxAdapter;
   orchestrator: OrchestratorService;
   hub: RealtimeHub;
+  whispers: WhisperMonitor;
   terminalBridge: TerminalBridge;
   statusMonitor: StatusMonitor;
 }
@@ -55,7 +57,9 @@ export async function createServerContext(sessionName?: string): Promise<ServerC
     });
   }
 
+  const whispers = new WhisperMonitor(workers, hub, tmux);
   const statusMonitor = new StatusMonitor({
+    onPollComplete: (decisionFor) => whispers.poll(decisionFor),
     workers,
     tmux,
     pollIntervalMs: baseConfig.backend.tmux.pollIntervalMs,
@@ -84,6 +88,7 @@ export async function createServerContext(sessionName?: string): Promise<ServerC
     tmux,
     orchestrator,
     hub,
+    whispers,
     terminalBridge,
     statusMonitor
   };

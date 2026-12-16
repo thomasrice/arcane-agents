@@ -72,6 +72,11 @@ Arcane Agents gives each local agent a place on a shared map and keeps its real 
 - Send one rally command to every selected agent; `$NAME` expands to each agent's display name.
 - Rename an individual or a whole group, silence background characters, scatter grouped characters, change movement mode, respawn stopped agents, or kill selected workers.
 
+### [Whispers](#using-whispers)
+
+- Pass feedback directly between two Characters in the same Arcane session, including across different terminal runtimes.
+- See an envelope on the map and an unread count in the roster. Select a Character and open **Messages** to inspect, send, or reply without consuming the agent's inbox.
+
 ### Status, attention, and completion
 
 - Dedicated runtime adapters understand current Claude Code, Codex, OpenCode, Oh My Pi, and Antigravity CLI terminal states, with a generic fallback for other commands.
@@ -180,6 +185,48 @@ The browser owns the visual control room and terminal viewer. The server owns or
 4. Leave terminal focus with the configured chord (default `Ctrl+Alt+]`) and move around the roster or map.
 5. Group related agents with `Ctrl+1–0`, then select the group with `1–0` and broadcast a rally command.
 6. Watch status nameplates and the roster. Open agents marked `READY` to review completed work.
+
+## Using Whispers
+
+Run the CLI inside the sending Character's terminal. For example, a tester can send feedback to a developer and wait for a specific reply.
+
+```bash
+arcane-agents whisper --list
+arcane-agents whisper Developer "Switching projects clears the filter. Please check the project selector."
+arcane-agents wait --from Developer --timeout 10m
+```
+
+In the Developer terminal, read the feedback and reply using the message number shown by `inbox`.
+
+```bash
+arcane-agents inbox
+arcane-agents reply 42 "The filter now persists. Can you retest with two projects?"
+arcane-agents history Tester
+```
+
+- Use an exact name (case insensitive) or a Character ID. Quote names with spaces. For multiline text, use `arcane-agents whisper Developer -` or `arcane-agents reply 42 -` and supply stdin. Each message can contain up to 16,000 characters.
+- `inbox` and `wait` return the oldest 50 unread messages and mark only the displayed messages read. Both support `--peek` and `--from`. A timeout exits with status 2. Waiting uses a local database check without calling a model.
+- `history [peer]` shows the most recent 50 messages in time order. Use `--before 42` to go back further. History and the browser leave read state untouched. **Read** records retrieval, not completion. The CLI also supports `--json`.
+- Arcane passes the stable Character ID as `ARCANE_AGENTS_WORKER_ID` and the session as `ARCANE_AGENTS_SESSION` when it creates a tmux window. Child processes inherit these. The CLI cross-checks `TMUX_PANE` when present. For older named sessions use `--session NAME`. Renames and respawns preserve the inbox. A replacement Character with the same name gets a new identity.
+- The local SQLite database keeps history, including the names at send time. Treat it as shared within the same OS account and [Arcane control room](#network-access-and-security). Anyone with access to the control room can inspect messages and send on behalf of a Character. Those messages are labelled **via operator**.
+
+### Getting notified
+
+The CLI works with any runtime that can run a shell command. Ask collaborators to check their inbox at natural checkpoints. For Claude Code or Codex you can also add this entry to the project's `.claude/settings.json` or `.codex/hooks.json`, preserving existing hooks. Review it in `/hooks` if required by the runtime.
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      { "hooks": [{ "type": "command", "command": "arcane-agents whisper-hook", "timeout": 2 }] }
+    ]
+  }
+}
+```
+
+The hook tells an active agent about new mail once per batch. It leaves the messages unread. Both notifications and wake-ups use fixed wording. Peer feedback belongs to the current task and grants no additional permissions.
+
+**Auto-wake** in Messages is off by default. Enabling it lets Arcane submit a fixed inbox prompt to that Character, which can start a model turn. Arcane checks for a quiet, idle Claude Code or Codex prompt in a single unviewed tmux pane, and rechecks the pane immediately before submitting. If the terminal is busy, has a draft, shows a dialog, or lacks the expected prompt or tmux metadata, mail stays available for a later check. Wake-ups coalesce pending messages, with a minimum minute between prompts per Character.
 
 ## Keyboard controls
 

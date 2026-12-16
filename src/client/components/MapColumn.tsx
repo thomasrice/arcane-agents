@@ -42,6 +42,7 @@ export function MapColumn({
   const selectedWorkers = useAppStore(useShallow(selectSelectedWorkers));
   const focusedSelectedWorkerId = useAppStore((state) => state.focusedSelectedWorkerId);
   const controlGroups = useAppStore(useShallow((state) => state.controlGroups));
+  const unreadWhispers = useAppStore((state) => state.whispers.unread);
   const audioVolume = useAppStore((state) => state.audioVolume);
 
   const actions = useAppStore(
@@ -81,6 +82,7 @@ export function MapColumn({
         terminalFocusedWorkerId={terminalFocused ? terminalWorkerId : undefined}
         controlGroups={controlGroups}
         completionPendingWorkerIds={completionPendingWorkerIds}
+        unreadWhispers={unreadWhispers}
         onSelectionChange={actions.onSelectionChange}
         onActivateWorker={actions.onActivateWorker}
         onMoveOrderIssued={onMoveOrderIssued}

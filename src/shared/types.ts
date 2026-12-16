@@ -1,3 +1,5 @@
+import type { WhisperSummary } from "./whispers";
+
 export type WorkerStatus = "idle" | "working" | "attention" | "error" | "stopped";
 
 export type MovementMode = "hold" | "wander";
@@ -168,6 +170,7 @@ export type WorkerSpawnInput =
 
 export type WsServerEvent =
   | { type: "init"; workers: Worker[]; config: ResolvedConfig }
+  | { type: "whispers"; summary: WhisperSummary }
   | { type: "worker-created"; worker: Worker }
   | { type: "worker-updated"; worker: Worker }
   | { type: "worker-removed"; workerId: string };

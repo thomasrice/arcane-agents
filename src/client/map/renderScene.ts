@@ -46,6 +46,7 @@ export interface DrawSceneInput {
   terminalFocusedWorkerId: string | undefined;
   controlGroups?: Partial<Record<number, string[]>>;
   completionPendingWorkerIds?: Set<string>;
+  unreadWhispers: Record<string, number>;
   viewport: ViewportState;
   mapData: LoadedOutpostMap | undefined;
   spriteLibrary: Partial<Record<string, CharacterSpriteSet>>;
@@ -80,6 +81,7 @@ export function drawScene({
   terminalFocusedWorkerId,
   controlGroups,
   completionPendingWorkerIds,
+  unreadWhispers,
   viewport,
   mapData,
   spriteLibrary,
@@ -122,6 +124,7 @@ export function drawScene({
     controlGroupsByWorker: groupControlKeysByWorker(controlGroups),
     activityOverlayStateByWorker,
     completionPendingWorkerIds,
+    unreadWhispers,
     selectedWorkerIdSet: new Set(selectedWorkerIds),
     animationTick,
     walkAnimationTick,

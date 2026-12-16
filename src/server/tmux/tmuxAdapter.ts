@@ -4,6 +4,7 @@ import { promisify } from "node:util";
 import type { ResolvedConfig, TmuxRef } from "../../shared/types";
 import { detectClipboardCopyCommand } from "../platform/clipboard";
 import { shellQuote } from "../platform/shell";
+import { wakeForWhispers } from "./whisperWake";
 
 const execFileAsync = promisify(execFile);
 
@@ -239,6 +240,10 @@ export class TmuxAdapter {
     if (options?.submit ?? true) {
       await this.runTmux(["send-keys", "-t", target, "Enter"]);
     }
+  }
+
+  async wakeForWhispers(pane: string, workerId: string, runtime: "claude" | "codex", stillPending: () => boolean): Promise<boolean> {
+    return wakeForWhispers((args) => this.runTmux(args), pane, workerId, runtime, stillPending);
   }
 
   async capturePane(ref: TmuxRef, lines = 30): Promise<string> {

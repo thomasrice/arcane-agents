@@ -22,6 +22,7 @@ export function useAppHotkeys(deps: AppHotkeyDeps): void {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLElement && event.target.closest("[data-local-keys]")) return;
       const context = buildHotkeyContext(depsRef.current);
       if (shouldBypassHotkeyRoutingForTerminalInput(event, context)) {
         return;

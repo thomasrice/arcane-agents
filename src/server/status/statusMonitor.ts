@@ -15,6 +15,7 @@ import { compilePromptSignatures, type CompiledPromptSignatures } from "./prompt
 
 type StatusTraceMode = "off" | "transitions" | "verbose";
 type WorkerPollOutcome = "unchanged" | "updated" | "failed";
+type PollListener = (decisionFor: (workerId: string) => WorkerStatusDecision | undefined) => void;
 
 export interface WorkerStatusDebugSnapshot {
   workerId: string;
@@ -160,6 +161,7 @@ export interface StatusMonitorOptions {
   tmux: TmuxAdapter;
   pollIntervalMs: number;
   onWorkerUpdated: (worker: Worker) => void;
+  onPollComplete?: PollListener;
   config: ResolvedConfig;
 }
 
@@ -227,6 +229,7 @@ export class StatusMonitor {
   private readonly workers: WorkerRepository;
   private readonly tmux: TmuxAdapter;
   private readonly pollIntervalMs: number;
+  private readonly onPollComplete?: PollListener;
   private readonly onWorkerUpdated: (worker: Worker) => void;
 
   constructor(options: StatusMonitorOptions) {
@@ -234,6 +237,7 @@ export class StatusMonitor {
     this.tmux = options.tmux;
     this.pollIntervalMs = options.pollIntervalMs;
     this.onWorkerUpdated = options.onWorkerUpdated;
+    this.onPollComplete = options.onPollComplete;
 
     const config = options.config;
     this.interactiveCommands = new Set(config.status.interactiveCommands.map((cmd) => cmd.toLowerCase()));
@@ -374,8 +378,8 @@ export class StatusMonitor {
     }
 
     this.pollInFlight = true;
+    const pollStartedAtMs = Date.now();
     try {
-      const pollStartedAtMs = Date.now();
       const currentWorkers = this.workers.listWorkers();
       if (currentWorkers.length > 0 && !(await this.tmux.hasManagedSession())) {
         const workerTimings = await mapWithConcurrency(currentWorkers, this.workerPollConcurrency, async (worker) =>
@@ -392,6 +396,10 @@ export class StatusMonitor {
       this.recordPollTiming(pollStartedAtMs, currentWorkers.length, workerTimings);
     } finally {
       this.pollInFlight = false;
+      this.onPollComplete?.((id) => {
+        const snapshot = this.statusDebugByWorker.get(id);
+        return snapshot && Date.parse(snapshot.evaluatedAt) >= pollStartedAtMs ? snapshot.decision : undefined;
+      });
       if (this.pollRequestedWhileInFlight) {
         this.pollRequestedWhileInFlight = false;
         this.requestPollSoon(0);

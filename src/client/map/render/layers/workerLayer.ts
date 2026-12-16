@@ -42,6 +42,7 @@ export interface WorkerSceneContext {
   controlGroupsByWorker: Map<string, string[]>;
   activityOverlayStateByWorker: Record<string, ActivityOverlayRenderState | undefined>;
   completionPendingWorkerIds: Set<string> | undefined;
+  unreadWhispers: Record<string, number>;
   selectedWorkerIdSet: Set<string>;
   animationTick: number;
   walkAnimationTick: number;
@@ -191,6 +192,11 @@ export function drawWorker(scene: WorkerSceneContext, worker: Worker, options: D
   }
 
   if (drawUi) {
+    if (!isFading && scene.unreadWhispers[worker.id]) {
+      const right = spriteBounds ? spriteBounds.x + spriteBounds.width - 14 * uiScale : screen.x + radius;
+      const top = spriteBounds?.y ?? screen.y - radius;
+      drawEnvelope(context, right, top, uiScale);
+    }
     const activityOverlay = scene.activityOverlayStateByWorker[worker.id];
     if (activityOverlay?.text) {
       const badgeY = spriteBounds ? spriteBounds.y - 14 * viewport.scale : screen.y - radius - 22 * viewport.scale;
@@ -220,6 +226,23 @@ export function drawWorker(scene: WorkerSceneContext, worker: Worker, options: D
       silenced: worker.silenced
     });
   }
+}
+
+// A pixel-art envelope sits beside the sprite, clear of activity and group badges.
+function drawEnvelope(context: CanvasRenderingContext2D, x: number, y: number, scale: number): void {
+  context.save();
+  context.translate(Math.round(x - 10 * scale), Math.round(y + 2 * scale));
+  context.scale(scale, scale);
+  context.fillStyle = "#0b2420";
+  context.fillRect(0, 0, 20, 15);
+  context.fillStyle = "#a5f1d8";
+  context.fillRect(2, 2, 16, 11);
+  context.fillStyle = "#205747";
+  for (let step = 0; step < 4; step++) {
+    context.fillRect(2 + 2 * step, 3 + 2 * step, 2, 2);
+    context.fillRect(16 - 2 * step, 3 + 2 * step, 2, 2);
+  }
+  context.restore();
 }
 
 function resolveCreatedAtMs(scene: WorkerSceneContext, worker: Worker): number {

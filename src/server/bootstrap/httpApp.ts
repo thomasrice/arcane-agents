@@ -3,6 +3,7 @@ import path from "node:path";
 import express from "express";
 import { notFoundError } from "../http/appError";
 import { handleRequestError } from "../http/errorResponse";
+import { registerWhisperRoutes } from "../http/routes/whisperRoutes";
 import { registerApiRoutes } from "../http/routes/registerApiRoutes";
 import { resolveAppPath } from "../utils/appRoot";
 import type { ServerContext } from "./serverContext";
@@ -10,6 +11,8 @@ import type { ServerContext } from "./serverContext";
 export function createHttpApp(context: ServerContext): express.Express {
   const app = express();
   app.use(express.json());
+
+  registerWhisperRoutes(app, context.workers.mailbox, context.whispers);
 
   const assetsDir = resolveAppPath("assets");
   if (fs.existsSync(assetsDir)) {

@@ -79,7 +79,8 @@ function parseOptions(command: string, args: string[]) {
 
 function formatMessage(m: Whisper): string {
   const reply = m.replyTo === null ? "" : ` ↳ #${m.replyTo}`;
-  return `#${m.id}${reply}  ${m.senderName}${m.viaOperator ? " (via operator)" : ""} → ${m.recipientName}  ${m.sentAt}  ${m.readAt ? "read" : "unread"}\n${m.body}`;
+  const sender = `${m.senderName} (${m.senderId})${m.viaOperator ? " via operator" : ""}`;
+  return `#${m.id}${reply}  ${sender} → ${m.recipientName} (${m.recipientId})  ${m.sentAt}  ${m.readAt ? "read" : "unread"}\n${m.body}`;
 }
 
 // Wait for stdout to accept the entire page before marking any messages read.
@@ -115,7 +116,8 @@ async function run(command: string, args: string[], box: Mailbox, self: string):
   if (!box.exists()) box.initialise();
   if (command === "whisper" || command === "reply") {
     const body = text === "-" ? fs.readFileSync(0, "utf8") : text;
-    const message = box.send(self, command === "reply" ? { replyTo: positiveId(target), body } : { to: target, body });
+    const draft = command === "reply" ? { replyTo: positiveId(target), body } : { to: target, body };
+    const message = box.send(self, draft, { pane: process.env.TMUX_PANE });
     await output(options.json, message, `Sent #${message.id} to ${message.recipientName} (${message.recipientId}).`);
     return 0;
   }

@@ -1,5 +1,5 @@
 import type Database from "better-sqlite3";
-import { whisperMaxLength, whisperPageSize, type Whisper, type WhisperSummary } from "../../shared/whispers";
+import { whisperMaxLength, whisperPageSize, type Whisper, type WhisperDraft, type WhisperSummary } from "../../shared/whispers";
 import { conflictError, notFoundError, validationError } from "../http/appError";
 import { resolveWorker } from "../resolveWorker";
 
@@ -8,12 +8,6 @@ interface Participant {
   name: string;
   displayName?: string;
   pane: string;
-}
-
-export interface WhisperDraft {
-  body: string;
-  to?: string;
-  replyTo?: number;
 }
 
 const columns = `id, coalesce(thread_id, id) AS threadId, reply_to AS replyTo,
@@ -89,28 +83,26 @@ export class Mailbox {
     }
   }
 
-  send(senderId: string, draft: WhisperDraft, viaOperator = false): Whisper {
+  send(senderId: string, draft: WhisperDraft, source: "operator" | { pane?: string }): Whisper {
     const body = draft.body.replace(/\r\n?/g, "\n").trim();
     if (!body || body.length > whisperMaxLength) {
       throw validationError(`A Whisper must contain 1–${whisperMaxLength} characters.`);
     }
-    if ((draft.replyTo === undefined) === (draft.to === undefined)) {
-      throw validationError("Specify one recipient or one message to reply to.");
-    }
-
+    const viaOperator = source === "operator";
     return this.db.transaction(() => {
-      const sender = this.requireCharacter(senderId);
-      const parent = draft.replyTo === undefined ? undefined :
-        this.db.prepare<[number, string], MessageRow>(`
+      const sender = this.requireCharacter(senderId, viaOperator ? undefined : source.pane);
+      let recipient: Participant;
+      let parent: MessageRow | undefined;
+      if ("replyTo" in draft) {
+        parent = this.db.prepare<[number, string], MessageRow>(`
           SELECT ${columns} FROM whispers WHERE id = ? AND recipient_id = ?
         `).get(draft.replyTo, sender.id);
-      if (draft.replyTo !== undefined && !parent) {
-        throw notFoundError(`No message #${draft.replyTo} addressed to this Character.`);
+        if (!parent) throw notFoundError(`No message #${draft.replyTo} addressed to this Character.`);
+        // A new Character with the old name must never receive a stale reply.
+        recipient = this.requireCharacter(parent.senderId);
+      } else {
+        recipient = viaOperator ? this.requireCharacter(draft.to) : this.resolve(draft.to);
       }
-      // Replies follow the original ID even after a rename. A newly created
-      // Character with the same display name must never receive a stale reply.
-      const recipient = parent ? this.requireCharacter(parent.senderId)
-        : viaOperator ? this.requireCharacter(draft.to ?? "") : this.resolve(draft.to ?? "");
       if (recipient.id === sender.id) throw validationError("Choose a different Character to whisper to.");
       const row = this.db.prepare<unknown[], MessageRow>(`
         INSERT INTO whispers(thread_id, reply_to, sender_id, sender_name, recipient_id,
@@ -168,7 +160,8 @@ export class Mailbox {
     const latest = this.db.prepare("SELECT coalesce(max(id), 0) FROM whispers").pluck().get() as number;
     const counts = this.db.prepare<[], { recipient: string; count: number }>(`
       SELECT recipient_id AS recipient, count(*) AS count FROM whispers
-      WHERE read_at IS NULL GROUP BY recipient_id ORDER BY recipient_id
+      WHERE read_at IS NULL AND recipient_id IN (SELECT id FROM workers)
+      GROUP BY recipient_id ORDER BY recipient_id
     `).all();
     const autoWake = this.db.prepare("SELECT worker_id FROM whisper_wake ORDER BY worker_id").pluck().all() as string[];
     return { latest, unread: Object.fromEntries(counts.map((row) => [row.recipient, row.count])), autoWake };
@@ -178,5 +171,20 @@ export class Mailbox {
     this.requireCharacter(id);
     if (enabled) this.db.prepare("INSERT OR IGNORE INTO whisper_wake(worker_id) VALUES (?)").run(id);
     else this.db.prepare("DELETE FROM whisper_wake WHERE worker_id = ?").run(id);
+  }
+
+  // A successful prompt covers the entire pending batch, including after a
+  // server restart. Only an inbox read actually consumes the messages.
+  pendingWake(id: string): number | undefined {
+    return this.db.prepare(`
+      SELECT m.id FROM whisper_wake w JOIN whispers m ON m.recipient_id = w.worker_id
+      WHERE w.worker_id = ? AND w.last_wake < ? AND m.id > w.through_id AND m.read_at IS NULL
+      ORDER BY m.id DESC LIMIT 1
+    `).pluck().get(id, Date.now() - 60_000) as number | undefined;
+  }
+
+  recordWake(id: string, through: number): void {
+    this.db.prepare("UPDATE whisper_wake SET through_id = ?, last_wake = ? WHERE worker_id = ?")
+      .run(through, Date.now(), id);
   }
 }

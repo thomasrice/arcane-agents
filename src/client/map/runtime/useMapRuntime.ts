@@ -32,6 +32,7 @@ export interface MapDrawState {
   terminalFocusedWorkerId: string | undefined;
   controlGroups?: Partial<Record<number, string[]>>;
   completionPendingWorkerIds?: Set<string>;
+  unreadWhispers: Record<string, number>;
   commandFeedback: CommandFeedback | null;
   touchMovePreview: TouchMovePreview | null;
   mapPreviewImage: HTMLImageElement | undefined;
@@ -147,6 +148,7 @@ export function useMapRuntime({
         terminalFocusedWorkerId: draw.terminalFocusedWorkerId,
         controlGroups: draw.controlGroups,
         completionPendingWorkerIds: draw.completionPendingWorkerIds,
+        unreadWhispers: draw.unreadWhispers,
         viewport: draw.viewport,
         mapData: draw.mapData,
         spriteLibrary: draw.spriteLibrary,

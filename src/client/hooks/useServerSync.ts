@@ -88,6 +88,11 @@ export function useServerSync(): void {
           return;
         }
 
+        if (payload.type === "whispers") {
+          useAppStore.setState({ whispers: payload.summary });
+          return;
+        }
+
         if (payload.type === "worker-created" || payload.type === "worker-updated") {
           upsertWorker(payload.worker);
           return;
