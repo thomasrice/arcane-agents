@@ -284,7 +284,7 @@ The first `Space` snapshots every agent currently ready for review or needing in
 
 Drag-select text in an embedded terminal to copy it to the clipboard of the computer viewing Arcane Agents, not merely the host running the tmux session. tmux emits the selection through OSC 52 and the browser writes it locally.
 
-Over plain `http://<host>:7600`, the modern asynchronous clipboard API is unavailable, so Arcane uses a legacy copy fallback during the mouse gesture. For native clipboard access across a tailnet, expose the local app through HTTPS—for example with Tailscale Serve—and browse the resulting `*.ts.net` URL.
+Over plain `http://<host>:7600`, the modern asynchronous clipboard API is unavailable, so Arcane uses a legacy copy fallback during the mouse gesture. For native clipboard access across a tailnet, expose the local app through HTTPS—for example with Tailscale Serve—add the resulting `*.ts.net` name to `server.allowedHosts`, and browse that URL.
 
 Programs inside a pane cannot read the viewer's clipboard through this path. Hold `Shift` while dragging to use ordinary browser text selection instead of tmux selection.
 
@@ -512,9 +512,13 @@ A disabled avatar is excluded from random allocation but remains available when 
 server:
   host: 127.0.0.1
   port: 7600
+  allowedHosts:
+    - my-machine.my-tailnet.ts.net
 ```
 
 `ARCANE_AGENTS_API_HOST` and `ARCANE_AGENTS_API_PORT` override these YAML values at startup.
+
+Arcane answers browsers only when the address bar shows an IP address, `localhost`, or the machine's own hostname, and only accepts actions from its own pages. List any other name you use in `allowedHosts`, such as a VPN name or the public name of an HTTPS reverse proxy. A leading dot (`.example.com`) covers subdomains. Configure a reverse proxy to pass the original `Host` header through (nginx replaces it by default) or to serve only the names you intend, because Arcane cannot check a name the proxy has hidden. `ARCANE_AGENTS_ALLOWED_HOSTS` adds comma-separated names at startup.
 
 </details>
 
@@ -542,6 +546,8 @@ ARCANE_AGENTS_API_HOST=0.0.0.0 npm run start
 
 > [!WARNING]
 > Arcane Agents does not provide built-in authentication. Binding to `0.0.0.0` exposes the UI, API, and terminal WebSocket to every device that can reach the port. Use a trusted LAN, firewall, or authenticated private VPN such as Tailscale. Never expose the port directly to the public internet.
+
+Because there is no login, the server checks the `Host` and `Origin` headers of every request, so other websites open in your browser cannot reach your terminals. If you open Arcane through a name it does not recognise, it answers `403` and names the [`server.allowedHosts`](#configuration) setting to change.
 
 For development access from another machine:
 

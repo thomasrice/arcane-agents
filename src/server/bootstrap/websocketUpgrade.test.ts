@@ -64,7 +64,7 @@ describe("attachUpgradeHandler", () => {
   it("rejects malformed terminal worker IDs with a clean 400 response", () => {
     const server = new EventEmitter() as unknown as http.Server;
     const { servers, terminalHandleUpgrade } = createWsServers();
-    attachUpgradeHandler(server, servers);
+    attachUpgradeHandler(server, servers, () => undefined);
 
     const socket = new FakeSocket();
     server.emit("upgrade", createRequest("/api/terminal/%E0%A4%A"), socket, Buffer.alloc(0));
@@ -77,7 +77,7 @@ describe("attachUpgradeHandler", () => {
   it("rejects unknown websocket paths with a clean 404 response", () => {
     const server = new EventEmitter() as unknown as http.Server;
     const { servers } = createWsServers();
-    attachUpgradeHandler(server, servers);
+    attachUpgradeHandler(server, servers, () => undefined);
 
     const socket = new FakeSocket();
     server.emit("upgrade", createRequest("/api/unknown"), socket, Buffer.alloc(0));
@@ -89,7 +89,7 @@ describe("attachUpgradeHandler", () => {
   it("upgrades valid terminal websocket requests", () => {
     const server = new EventEmitter() as unknown as http.Server;
     const { servers, terminalHandleUpgrade, terminalEmit } = createWsServers();
-    attachUpgradeHandler(server, servers);
+    attachUpgradeHandler(server, servers, () => undefined);
 
     const socket = new FakeSocket();
     server.emit("upgrade", createRequest("/api/terminal/worker-22"), socket, Buffer.alloc(0));

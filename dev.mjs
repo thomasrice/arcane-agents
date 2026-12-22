@@ -142,6 +142,7 @@ const env = {
   ARCANE_AGENTS_DEV_CLIENT_PORT: CLIENT_PORT,
   ARCANE_AGENTS_DEV_API_HOST: resolveProxyHost(host),
   ARCANE_AGENTS_DEV_API_PORT: API_PORT,
+  ARCANE_AGENTS_ALLOWED_HOSTS: [process.env.ARCANE_AGENTS_ALLOWED_HOSTS, ...allowedHosts].filter(Boolean).join(","),
   ARCANE_AGENTS_DEV_ALLOWED_HOSTS: Array.from(allowedHosts).join(",")
 };
 

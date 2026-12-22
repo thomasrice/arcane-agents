@@ -207,7 +207,8 @@ const backendSchema = z.object({
 
 const serverSchema = z.object({
   host: z.string().min(1),
-  port: z.number().int().min(1).max(65535)
+  port: z.number().int().min(1).max(65535),
+  allowedHosts: z.array(z.string().trim().min(1))
 });
 
 const statusSchema = z.object({
@@ -312,7 +313,8 @@ export function createDefaultConfig(): ResolvedConfig {
     },
     server: {
       host: "127.0.0.1",
-      port: 7600
+      port: 7600,
+      allowedHosts: []
     }
   };
 }

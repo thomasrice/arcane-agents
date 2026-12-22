@@ -1,6 +1,7 @@
 import type http from "node:http";
 import { WebSocketServer } from "ws";
 import type { WsServerEvent } from "../../shared/types";
+import type { RequestGuard } from "../http/requestGuard";
 import type { ServerContext } from "./serverContext";
 
 const terminalPathPrefix = "/api/terminal/";
@@ -49,8 +50,17 @@ export function createWsServers(context: ServerContext): WsServers {
   };
 }
 
-export function attachUpgradeHandler(server: http.Server, { realtimeWss, terminalWss }: WsServers): void {
+export function attachUpgradeHandler(
+  server: http.Server,
+  { realtimeWss, terminalWss }: WsServers,
+  guard: RequestGuard
+): void {
   server.on("upgrade", (request, socket, head) => {
+    if (guard(request.headers)) {
+      rejectUpgrade(socket, 403, "Forbidden");
+      return;
+    }
+
     const requestUrl = parseRequestUrl(request);
     if (!requestUrl) {
       rejectUpgrade(socket, 400, "Bad Request");

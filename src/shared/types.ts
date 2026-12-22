@@ -115,6 +115,7 @@ export interface ResolvedConfig {
   server: {
     host: string;
     port: number;
+    allowedHosts: string[];
   };
 }
 

@@ -4,6 +4,7 @@ import { isNonDefaultSession } from "./config/loadConfig";
 import { registerProcessGuards } from "./bootstrap/processGuards";
 import { createServerContext } from "./bootstrap/serverContext";
 import { registerShutdownHandlers } from "./bootstrap/shutdown";
+import { createRequestGuard, resolveAllowedHosts, withRejectionLog } from "./http/requestGuard";
 import { attachUpgradeHandler, createWsServers } from "./bootstrap/websocketUpgrade";
 
 const startupBannerLines = [
@@ -82,11 +83,12 @@ export async function bootstrap(sessionName?: string): Promise<void> {
   const context = await createServerContext(sessionName);
   context.statusMonitor.start();
 
-  const app = createHttpApp(context);
+  const guard = withRejectionLog(createRequestGuard(resolveAllowedHosts(context.config.server.allowedHosts)));
+  const app = createHttpApp(context, guard);
   const server = http.createServer(app);
   server.once("close", context.whispers.watch(context.paths.dbPath));
   const wsServers = createWsServers(context);
-  attachUpgradeHandler(server, wsServers);
+  attachUpgradeHandler(server, wsServers, guard);
 
   const host = process.env.ARCANE_AGENTS_API_HOST ?? context.config.server.host;
   const port = Number(process.env.ARCANE_AGENTS_API_PORT ?? context.config.server.port);

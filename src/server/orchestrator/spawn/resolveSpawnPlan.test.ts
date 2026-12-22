@@ -45,7 +45,8 @@ function createConfig(): ResolvedConfig {
     },
     server: {
       host: "127.0.0.1",
-      port: 7600
+      port: 7600,
+      allowedHosts: []
     }
   };
 }

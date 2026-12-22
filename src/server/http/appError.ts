@@ -1,5 +1,6 @@
 export type AppErrorCode =
   | "validation_error"
+  | "forbidden"
   | "not_found"
   | "conflict"
   | "internal_error"
@@ -19,6 +20,10 @@ export class AppError extends Error {
 
 export function validationError(message: string, code: AppErrorCode = "validation_error"): AppError {
   return new AppError(400, code, message);
+}
+
+export function forbiddenError(message: string, code: AppErrorCode = "forbidden"): AppError {
+  return new AppError(403, code, message);
 }
 
 export function notFoundError(message: string, code: AppErrorCode = "not_found"): AppError {

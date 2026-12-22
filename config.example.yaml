@@ -157,3 +157,8 @@ backend:
 server:
   host: 127.0.0.1
   port: 7600
+  # Extra hostnames browsers may use to reach Arcane Agents. IP addresses,
+  # localhost, and this machine's own name always work. Add the public name when
+  # you use a VPN name or an HTTPS reverse proxy; ".example.com" covers subdomains.
+  # allowedHosts:
+  #   - my-machine.my-tailnet.ts.net
