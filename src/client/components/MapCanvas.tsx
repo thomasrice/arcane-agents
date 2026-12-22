@@ -1,5 +1,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import type { Worker, WorkerPosition } from "../../shared/types";
+import { useAppStore } from "../state/appStore";
+import { maskPrivateText, privateCharacterName } from "../app/privacy";
 import { useOutpostMap } from "../map/tileMapLoader";
 import { useCharacterSpriteLibrary, type SpriteDirection } from "../sprites/spriteLoader";
 import { WorkerVisualStateTracker } from "../map/workerVisualState";
@@ -67,6 +69,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   }: MapCanvasProps,
   ref
 ): JSX.Element {
+  const privacyMode = useAppStore((state) => state.privacyMode);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const workerFacingRef = useRef<Record<string, SpriteDirection>>({});
   const selectedWorkerIdsRef = useRef<Set<string>>(new Set());
@@ -218,6 +221,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     controlGroups,
     completionPendingWorkerIds: completionPendingWorkerIdSet,
     unreadWhispers,
+    privacyMode,
     commandFeedback,
     touchMovePreview,
     mapPreviewImage,
@@ -231,7 +235,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
 
       {hover ? (
         <div className="map-tooltip" style={{ left: hover.screenX + 16, top: hover.screenY + 18 }}>
-          <div className="map-tooltip-title">{hover.worker.displayName ?? hover.worker.name}</div>
+          <div className="map-tooltip-title">{privateCharacterName(hover.worker, privacyMode)}</div>
           <div>
             {hover.worker.projectId} · {hover.worker.runtimeId}
           </div>
@@ -239,8 +243,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
           <div>Mode: {hover.worker.movementMode === "wander" ? "Wander" : "Hold"}</div>
           {unreadWhispers[hover.worker.id] ? <div>{unreadWhispers[hover.worker.id]} unread Whispers</div> : null}
           {hover.worker.activityTool ? <div>Tool: {hover.worker.activityTool}</div> : null}
-          {hover.worker.activityPath ? <div>Path: {hover.worker.activityPath}</div> : null}
-          {hover.worker.activityText ? <div>{hover.worker.activityText}</div> : null}
+          {hover.worker.activityPath ? <div>Path: {maskPrivateText(hover.worker.activityPath, privacyMode)}</div> : null}
+          {hover.worker.activityText ? <div>{maskPrivateText(hover.worker.activityText, privacyMode)}</div> : null}
         </div>
       ) : null}
 

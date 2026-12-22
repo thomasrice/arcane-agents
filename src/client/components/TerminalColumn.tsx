@@ -12,6 +12,7 @@ import { TerminalTextSheet } from "./TerminalTextSheet";
 import { useAppStore } from "../state/appStore";
 import { EnvelopeIcon, WhisperPanel } from "./WhisperPanel";
 import { WorkerRosterItem } from "./WorkerRosterItem";
+import { privateCharacterName } from "../app/privacy";
 
 interface TerminalColumnProps {
   activeWorkers: Worker[];
@@ -94,6 +95,7 @@ export function TerminalColumn({
   onBackToMap,
   mobileWorkerActions
 }: TerminalColumnProps): JSX.Element {
+  const privacyMode = useAppStore((state) => state.privacyMode);
   const swipeStartRef = useRef<SwipeStart | null>(null);
   const [rosterFilter, setRosterFilter] = useState("");
 
@@ -178,8 +180,8 @@ export function TerminalColumn({
             ? `${selectedWorkers.length} selected agents`
             : terminalWorker
             ? mobileLayout
-              ? (terminalWorker.displayName ?? terminalWorker.name)
-              : `${terminalWorker.displayName ?? terminalWorker.name} (${terminalWorker.status})`
+              ? privateCharacterName(terminalWorker, privacyMode)
+              : `${privateCharacterName(terminalWorker, privacyMode)} (${terminalWorker.status})`
             : `Agents (${activeWorkers.length})`}
         </div>
 
@@ -279,7 +281,7 @@ export function TerminalColumn({
         <TerminalPanel
           ref={terminalPanelRef}
           workerId={terminalWorker.id}
-          workerName={terminalWorker.displayName ?? terminalWorker.name}
+          workerName={privateCharacterName(terminalWorker, privacyMode)}
           connectionKey={terminalWorker.tmuxRef.pane}
         />
       ) : (

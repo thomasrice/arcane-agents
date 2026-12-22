@@ -5,6 +5,7 @@ import { fetchWhispers, sendWhisper, setWhisperAutoWake } from "../api";
 import { characterRotationUrl } from "../assetUrls";
 import { useAppStore } from "../state/appStore";
 import { getCharacterName } from "./goToCharacterSearch";
+import { maskPrivateText } from "../app/privacy";
 import "./whispers.css";
 
 interface PanelProps {
@@ -24,6 +25,7 @@ export function EnvelopeIcon(): JSX.Element {
 
 function WakeToggle({ worker }: { worker: Worker }): JSX.Element {
   const enabled = useAppStore((state) => state.whispers.autoWake.includes(worker.id));
+  const privacyMode = useAppStore((state) => state.privacyMode);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -43,7 +45,7 @@ function WakeToggle({ worker }: { worker: Worker }): JSX.Element {
     <div className="whisper-wake">
       <label>
         <input type="checkbox" role="switch" checked={enabled} disabled={pending} onChange={() => void toggle()} />
-        Direct delivery to {getCharacterName(worker)}
+        Direct delivery to {maskPrivateText(getCharacterName(worker), privacyMode)}
       </label>
       <small>{enabled
         ? "Each Whisper starts a turn when the Claude Code or Codex prompt is idle and empty. Other terminals use the inbox."
@@ -149,7 +151,7 @@ function WhisperLog({ worker, peer, directory, onReply }: {
   );
 }
 
-function contacts(workers: Worker[], self: string) {
+function contacts(workers: Worker[], self: string, privacyMode: boolean) {
   const byId = new Map(workers.map((worker) => [worker.id, worker]));
   const owners = new Map<string, string | null>();
   for (const worker of workers) {
@@ -159,11 +161,12 @@ function contacts(workers: Worker[], self: string) {
   // Retain the original name on old messages and disambiguate a namesake.
   function label(id: string, name: string): string {
     const owner = owners.get(name.toLocaleLowerCase());
-    return owner === undefined || owner === id ? name : `${name} (${id})`;
+    return maskPrivateText(owner === undefined || owner === id ? name : `${name} (${id})`, privacyMode);
   }
   const peers = workers.filter((worker) => worker.id !== self)
-    .map((worker) => ({ id: worker.id, label: label(worker.id, getCharacterName(worker)) }))
-    .sort((a, b) => a.label.localeCompare(b.label));
+    .map((worker) => ({ id: worker.id, name: getCharacterName(worker) }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(({ id, name }) => ({ id, label: label(id, name) }));
   return { peers, byId, label };
 }
 
@@ -175,7 +178,8 @@ export function WhisperPanel({ worker, workers, onClose }: PanelProps): JSX.Elem
   const [lastSent, setLastSent] = useState(0);
   const [error, setError] = useState("");
   const composer = useRef<HTMLTextAreaElement>(null);
-  const directory = contacts(workers, worker.id);
+  const privacyMode = useAppStore((state) => state.privacyMode);
+  const directory = contacts(workers, worker.id, privacyMode);
   const recipient = directory.peers.find((item) => item.id === peer);
   const body = drafts[peer] ?? "";
   const canSend = recipient && body.trim() && !pending;

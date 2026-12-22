@@ -44,6 +44,7 @@ export function MapColumn({
   const controlGroups = useAppStore(useShallow((state) => state.controlGroups));
   const unreadWhispers = useAppStore((state) => state.whispers.unread);
   const audioVolume = useAppStore((state) => state.audioVolume);
+  const privacyMode = useAppStore((state) => state.privacyMode);
 
   const actions = useAppStore(
     useShallow((state) => ({
@@ -53,7 +54,8 @@ export function MapColumn({
       setSpawnDialogOpen: state.setSpawnDialogOpen,
       setPaletteOpen: state.setPaletteOpen,
       setAudioVolume: state.setAudioVolume,
-      toggleAudioMuted: state.toggleAudioMuted
+      toggleAudioMuted: state.toggleAudioMuted,
+      togglePrivacyMode: state.togglePrivacyMode
     }))
   );
 
@@ -95,6 +97,8 @@ export function MapColumn({
         audioVolume={audioVolume}
         onAudioVolumeChange={actions.setAudioVolume}
         onToggleAudioMuted={actions.toggleAudioMuted}
+        privacyMode={privacyMode}
+        onTogglePrivacyMode={actions.togglePrivacyMode}
         onSpawnShortcut={(shortcutIndex) => {
           void workerActions.runSpawn({ shortcutIndex });
         }}

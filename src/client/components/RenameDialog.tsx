@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Worker } from "../../shared/types";
+import { useAppStore } from "../state/appStore";
+import { maskPrivateText } from "../app/privacy";
 
 interface RenameDialogProps {
   open: boolean;
@@ -18,6 +20,7 @@ export function RenameDialog({
   onClose,
   onSubmit
 }: RenameDialogProps): JSX.Element | null {
+  const privacyMode = useAppStore((state) => state.privacyMode);
   const [draft, setDraft] = useState(initialDraft);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const openingDraftRef = useRef<string | null>(null);
@@ -63,7 +66,7 @@ export function RenameDialog({
         <div className="rename-subtitle">
           {targetWorkerIds.length > 1
             ? `${targetWorkerIds.length} selected agents`
-            : targetWorkers[0]?.name ?? "Selected agent"}
+            : (targetWorkers[0] ? maskPrivateText(targetWorkers[0].name, privacyMode) : "Selected agent")}
         </div>
         <form
           className="rename-form"

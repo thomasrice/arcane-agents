@@ -2,6 +2,7 @@ import type { Worker } from "../../shared/types";
 import { useAppStore } from "../state/appStore";
 import { EnvelopeIcon } from "./WhisperPanel";
 import { characterRotationUrl } from "../assetUrls";
+import { maskPrivateText, privateCharacterName } from "../app/privacy";
 
 interface WorkerRosterItemProps {
   worker: Worker;
@@ -21,6 +22,7 @@ export function WorkerRosterItem({
   onClick
 }: WorkerRosterItemProps): JSX.Element {
   const unread = useAppStore((state) => state.whispers.unread[worker.id]);
+  const privacyMode = useAppStore((state) => state.privacyMode);
   return (
     <button
       className={`worker-roster-item ${active ? "active" : ""}`}
@@ -38,7 +40,7 @@ export function WorkerRosterItem({
         />
         <div className="worker-roster-text">
           <div className="worker-roster-name-row">
-            <div className="worker-roster-name">{worker.displayName ?? worker.name}</div>
+            <div className="worker-roster-name">{privateCharacterName(worker, privacyMode)}</div>
             {!!unread && (
               <span className="whisper-count" title={`${unread} unread Whispers`}><EnvelopeIcon />{unread}</span>
             )}
@@ -51,7 +53,7 @@ export function WorkerRosterItem({
           <div className="worker-roster-meta">
             {worker.projectId} · {worker.runtimeId} · {worker.status}
           </div>
-          {worker.activityText ? <div className="worker-roster-activity">{worker.activityText}</div> : null}
+          {worker.activityText ? <div className="worker-roster-activity">{maskPrivateText(worker.activityText, privacyMode)}</div> : null}
         </div>
       </div>
     </button>

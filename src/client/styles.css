@@ -210,6 +210,35 @@ body.split-pane-dragging {
   stroke-width: 2.35;
 }
 
+.privacy-toggle {
+  margin-left: auto;
+}
+
+.privacy-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.privacy-toggle.on {
+  border-color: rgba(156, 189, 183, 0.72);
+  background: rgba(53, 68, 69, 0.98);
+  color: #d8e5e1;
+}
+
+.privacy-icon-slash {
+  stroke: #d9a5a0;
+  stroke-width: 2.35;
+}
+
+.privacy-toggle + .volume-control {
+  margin-left: 0;
+}
+
 .volume-control {
   display: flex;
   align-items: center;

@@ -33,6 +33,7 @@ export interface MapDrawState {
   controlGroups?: Partial<Record<number, string[]>>;
   completionPendingWorkerIds?: Set<string>;
   unreadWhispers: Record<string, number>;
+  privacyMode: boolean;
   commandFeedback: CommandFeedback | null;
   touchMovePreview: TouchMovePreview | null;
   mapPreviewImage: HTMLImageElement | undefined;
@@ -149,6 +150,7 @@ export function useMapRuntime({
         controlGroups: draw.controlGroups,
         completionPendingWorkerIds: draw.completionPendingWorkerIds,
         unreadWhispers: draw.unreadWhispers,
+        privacyMode: draw.privacyMode,
         viewport: draw.viewport,
         mapData: draw.mapData,
         spriteLibrary: draw.spriteLibrary,

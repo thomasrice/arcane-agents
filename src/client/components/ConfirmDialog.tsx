@@ -1,5 +1,7 @@
 import type { Worker } from "../../shared/types";
 import type { ConfirmKind, PendingConfirm } from "../app/types";
+import { useAppStore } from "../state/appStore";
+import { privateCharacterName } from "../app/privacy";
 
 interface ConfirmCopy {
   titleOne: string;
@@ -34,6 +36,7 @@ interface ConfirmDialogProps {
 }
 
 export function ConfirmDialog({ pendingConfirm, workers, onConfirm, onClose }: ConfirmDialogProps): JSX.Element | null {
+  const privacyMode = useAppStore((state) => state.privacyMode);
   if (!pendingConfirm || pendingConfirm.workerIds.length === 0) {
     return null;
   }
@@ -47,7 +50,7 @@ export function ConfirmDialog({ pendingConfirm, workers, onConfirm, onClose }: C
       <div className="dialog confirm-dialog" onClick={(event) => event.stopPropagation()}>
         <div className="dialog-title">{many ? copy.titleMany : copy.titleOne}</div>
         <div className="rename-subtitle">
-          {many ? `${count} selected agents` : workers[0]?.displayName ?? workers[0]?.name ?? "Selected agent"}
+          {many ? `${count} selected agents` : (workers[0] ? privateCharacterName(workers[0], privacyMode) : "Selected agent")}
         </div>
         <div className="confirm-copy">{many ? copy.bodyMany : copy.bodyOne}</div>
         <div className="dialog-actions">

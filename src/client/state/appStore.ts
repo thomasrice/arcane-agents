@@ -13,6 +13,7 @@ import {
   persistMapColumnRatio,
   upsertWorker as upsertWorkerInList
 } from "../app/utils";
+import { loadPrivacyModeFromStorage, persistPrivacyMode } from "../app/privacy";
 import { requestCenterOnWorkers, requestTerminalFocus } from "./imperativeBridge";
 import { selectActiveWorkers, selectSelectedWorkerId, selectSelectedWorkers } from "./selectors";
 
@@ -52,6 +53,7 @@ export interface AppState {
   controlGroups: ControlGroupMap;
   audioVolume: number;
   lastAudibleAudioVolume: number;
+  privacyMode: boolean;
 }
 
 export interface AppActions {
@@ -108,6 +110,7 @@ export interface AppActions {
   setControlGroups: (update: Updater<ControlGroupMap>) => void;
   setAudioVolume: (value: number) => void;
   toggleAudioMuted: () => void;
+  togglePrivacyMode: () => void;
 }
 
 export type AppStore = AppState & AppActions;
@@ -226,6 +229,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   controlGroups: loadControlGroupsFromStorage(),
   audioVolume: initialAudioVolumeState.audioVolume,
   lastAudibleAudioVolume: initialAudioVolumeState.lastAudibleAudioVolume,
+  privacyMode: loadPrivacyModeFromStorage(),
 
   setConfig: (config) => set({ config }),
   setWorkers: (workers) => set({ workers, workersHydrated: true }),
@@ -459,5 +463,11 @@ export const useAppStore = create<AppStore>()((set, get) => ({
             ? state.lastAudibleAudioVolume
             : defaultAudioVolume
       )
-    )
+    ),
+  togglePrivacyMode: () =>
+    set((state) => {
+      const privacyMode = !state.privacyMode;
+      persistPrivacyMode(privacyMode);
+      return { privacyMode };
+    })
 }));

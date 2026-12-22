@@ -7,6 +7,8 @@ import {
   moveGoToCharacterHighlight,
   resolveGoToCharacterSelection
 } from "./goToCharacterSearch";
+import { useAppStore } from "../state/appStore";
+import { maskPrivateText } from "../app/privacy";
 
 interface GoToCharacterDialogProps {
   open: boolean;
@@ -21,6 +23,7 @@ export function GoToCharacterDialog({
   onClose,
   onActivate
 }: GoToCharacterDialogProps): JSX.Element | null {
+  const privacyMode = useAppStore((state) => state.privacyMode);
   const [query, setQuery] = useState("");
   const [highlightedWorkerId, setHighlightedWorkerId] = useState<string>();
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -146,7 +149,7 @@ export function GoToCharacterDialog({
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => activateGoToCharacter(worker, onActivate, onClose)}
                 >
-                  <span>{getCharacterName(worker)}</span>
+                  <span>{maskPrivateText(getCharacterName(worker), privacyMode)}</span>
                   <small>
                     {worker.runtimeLabel} · {worker.projectId}
                   </small>

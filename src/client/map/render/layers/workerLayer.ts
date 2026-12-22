@@ -1,3 +1,4 @@
+import { maskPrivateText, privateCharacterName } from "../../../app/privacy";
 import type { Worker, WorkerPosition } from "../../../../shared/types";
 import type { ActivityOverlayRenderState, WorkerMotion } from "../../workerVisualState";
 import { getSpriteFrame, type CharacterSpriteSet } from "../../../sprites/spriteLoader";
@@ -43,6 +44,7 @@ export interface WorkerSceneContext {
   activityOverlayStateByWorker: Record<string, ActivityOverlayRenderState | undefined>;
   completionPendingWorkerIds: Set<string> | undefined;
   unreadWhispers: Record<string, number>;
+  privacyMode: boolean;
   selectedWorkerIdSet: Set<string>;
   animationTick: number;
   walkAnimationTick: number;
@@ -145,7 +147,7 @@ export function drawWorker(scene: WorkerSceneContext, worker: Worker, options: D
   const worldPosition = scene.displayedPositions[worker.id] ?? worker.position;
   const screen = worldToScreen(worldPosition.x, worldPosition.y, viewport);
   const motion = scene.workerMotion[worker.id] ?? { moving: false, facing: "south" as const };
-  const displayLabel = worker.displayName ?? worker.name;
+  const displayLabel = privateCharacterName(worker, scene.privacyMode);
   const controlKeys = scene.controlGroupsByWorker.get(worker.id) ?? [];
   // A despawning worker has left the active set, so it freezes to an idle pose and
   // never re-triggers its summon animation while it fades out.
@@ -200,7 +202,10 @@ export function drawWorker(scene: WorkerSceneContext, worker: Worker, options: D
     const activityOverlay = scene.activityOverlayStateByWorker[worker.id];
     if (activityOverlay?.text) {
       const badgeY = spriteBounds ? spriteBounds.y - 14 * viewport.scale : screen.y - radius - 22 * viewport.scale;
-      drawActivityBadge(context, activityOverlay, screen.x, badgeY, uiScale);
+      const overlay = scene.privacyMode
+        ? { ...activityOverlay, text: maskPrivateText(activityOverlay.text, true) }
+        : activityOverlay;
+      drawActivityBadge(context, overlay, screen.x, badgeY, uiScale);
     }
 
     if (controlKeys.length > 0) {

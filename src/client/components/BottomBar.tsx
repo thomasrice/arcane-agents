@@ -1,11 +1,13 @@
 import type { CSSProperties } from "react";
 import type { ShortcutConfig, Worker } from "../../shared/types";
+import { privateCharacterName } from "../app/privacy";
 
 interface BottomBarProps {
   shortcuts: ShortcutConfig[];
   selectedWorkers: Worker[];
   soundEnabled: boolean;
   audioVolume: number;
+  privacyMode: boolean;
   onSpawnShortcut: (shortcutIndex: number) => void;
   onOpenSpawnDialog: () => void;
   onOpenPalette: () => void;
@@ -18,6 +20,7 @@ interface BottomBarProps {
   onScatterSelected: () => void;
   onAudioVolumeChange: (value: number) => void;
   onToggleAudioMuted: () => void;
+  onTogglePrivacyMode: () => void;
 }
 
 export function SilenceIcon({ crossedOut }: { crossedOut: boolean }): JSX.Element {
@@ -39,6 +42,32 @@ function VolumeIcon({ muted }: { muted: boolean }): JSX.Element {
       <path d="M16.5 7c1.7 1.35 2.5 3.05 2.5 5s-.8 3.65-2.5 5" />
       {muted ? <path className="volume-icon-slash" d="M5 5l14 14" /> : null}
     </svg>
+  );
+}
+
+function PrivacyIcon({ hidden }: { hidden: boolean }): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="3" />
+      {hidden ? <path className="privacy-icon-slash" d="M4 4l16 16" /> : null}
+    </svg>
+  );
+}
+
+function PrivacyToggle({ privacyMode, onToggle }: { privacyMode: boolean; onToggle: () => void }): JSX.Element {
+  const label = privacyMode ? "Show character names" : "Hide character names for screenshots";
+  return (
+    <button
+      type="button"
+      className={`bar-btn icon-btn privacy-toggle${privacyMode ? " on" : ""}`}
+      onClick={onToggle}
+      title={label}
+      aria-label={label}
+      aria-pressed={privacyMode}
+    >
+      <PrivacyIcon hidden={privacyMode} />
+    </button>
   );
 }
 
@@ -96,6 +125,7 @@ export function BottomBar({
   selectedWorkers,
   soundEnabled,
   audioVolume,
+  privacyMode,
   onSpawnShortcut,
   onOpenSpawnDialog,
   onOpenPalette,
@@ -107,7 +137,8 @@ export function BottomBar({
   onToggleSilenced,
   onScatterSelected,
   onAudioVolumeChange,
-  onToggleAudioMuted
+  onToggleAudioMuted,
+  onTogglePrivacyMode
 }: BottomBarProps): JSX.Element {
   if (selectedWorkers.length > 0) {
     const stopped = selectedWorkers.every((worker) => worker.status === "stopped");
@@ -124,7 +155,7 @@ export function BottomBar({
     const silenceLabel = allSilenced ? "Unsilence selected characters" : "Silence selected characters";
     const displayLabel =
       selectedWorkers.length === 1
-        ? (selectedWorkers[0]?.displayName ?? selectedWorkers[0]?.name ?? "Selected")
+        ? (selectedWorkers[0] ? privateCharacterName(selectedWorkers[0], privacyMode) : "Selected")
         : `${selectedWorkers.length} selected agents`;
     const subline =
       selectedWorkers.length === 1
@@ -167,6 +198,7 @@ export function BottomBar({
         <button className="bar-btn danger" onClick={onKillSelected} disabled={stopped}>
           Kill
         </button>
+        <PrivacyToggle privacyMode={privacyMode} onToggle={onTogglePrivacyMode} />
         <VolumeControl
           soundEnabled={soundEnabled}
           audioVolume={audioVolume}
@@ -192,6 +224,7 @@ export function BottomBar({
       <button className="bar-btn subtle" onClick={onOpenPalette}>
         /
       </button>
+      <PrivacyToggle privacyMode={privacyMode} onToggle={onTogglePrivacyMode} />
       <VolumeControl
         soundEnabled={soundEnabled}
         audioVolume={audioVolume}

@@ -47,6 +47,7 @@ export interface DrawSceneInput {
   controlGroups?: Partial<Record<number, string[]>>;
   completionPendingWorkerIds?: Set<string>;
   unreadWhispers: Record<string, number>;
+  privacyMode: boolean;
   viewport: ViewportState;
   mapData: LoadedOutpostMap | undefined;
   spriteLibrary: Partial<Record<string, CharacterSpriteSet>>;
@@ -82,6 +83,7 @@ export function drawScene({
   controlGroups,
   completionPendingWorkerIds,
   unreadWhispers,
+  privacyMode,
   viewport,
   mapData,
   spriteLibrary,
@@ -125,6 +127,7 @@ export function drawScene({
     activityOverlayStateByWorker,
     completionPendingWorkerIds,
     unreadWhispers,
+    privacyMode,
     selectedWorkerIdSet: new Set(selectedWorkerIds),
     animationTick,
     walkAnimationTick,
