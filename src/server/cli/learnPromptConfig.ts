@@ -32,11 +32,8 @@ export async function appendPromptSignature(
   }
 
   validatePartialConfig(withoutEmptySections(document.toJS()), localOverridePath);
-  for (const emptyPath of [["status", "extraPromptSignatures"], ["status"]]) {
-    if (document.getIn(emptyPath) === null) {
-      document.deleteIn(emptyPath);
-    }
-  }
+  fillEmptyEntry(document, ["status"], {});
+  fillEmptyEntry(document, ["status", "extraPromptSignatures"], []);
   const existingExtras = document.getIn(["status", "extraPromptSignatures"], true);
   if (
     isSeq(existingExtras) &&
@@ -88,6 +85,18 @@ function validatePartialConfig(value: unknown, filePath: string): void {
   if (!parsed.success) {
     throw new Error(`Invalid config in ${filePath}: ${parsed.error.issues[0]?.message ?? "schema validation failed"}`);
   }
+}
+
+/** Gives a key with no value an empty collection, keeping any comments written under it. */
+function fillEmptyEntry(document: YAML.Document, keyPath: string[], emptyValue: object): void {
+  const existing = document.getIn(keyPath, true);
+  if (!isScalar(existing) || existing.value !== null) {
+    return;
+  }
+
+  const replacement = document.createNode(emptyValue);
+  replacement.commentBefore = [existing.commentBefore, existing.comment].filter(Boolean).join("\n") || undefined;
+  document.setIn(keyPath, replacement);
 }
 
 async function readOptionalFile(filePath: string, fileSystem: PromptSignatureFileSystem): Promise<string> {
