@@ -1,0 +1,43 @@
+# Changelog
+
+Changes that affect people using Arcane Agents. Versions follow [semantic versioning](https://semver.org/).
+
+## Unreleased
+
+### Security
+
+- Arcane now refuses requests from other websites. Previously, a page open in your browser could reach the server on your machine, read the list of Characters, and type into their terminals. Update if you run any earlier version.
+- Dependencies with known vulnerabilities are updated, including the WebSocket library that carries terminal connections.
+
+### Before you update
+
+- If you open Arcane through a VPN name such as `*.ts.net` or through a reverse proxy, add that name to [`server.allowedHosts`](README.md#server). IP addresses, `localhost`, and the machine's own hostname keep working.
+
+### Added
+
+- **Whispers**: Characters can send each other messages, from the terminal or the control room. Idle Claude Code and Codex prompts receive them directly, which needs tmux 3.8 or newer. Set `whispers.directDelivery: false` to keep every message in the inbox.
+- **Phone support**: a full-screen map with a sliding terminal panel, touch gestures, text selection and copying, and reliable on-screen keyboard input.
+- **Custom maps and avatars** in `~/.config/arcane-agents/assets/`, which updates never touch. Choose a map with `map: <name>`.
+- **Privacy mode**, which hides Character names for screenshots.
+- `arcane-agents spawn`, to create a Character from the command line with a prompt and avatar.
+- Status detection for Antigravity CLI.
+- `terminal.externalCommand`, to choose the app behind the external-terminal button, including on macOS.
+- Status rules and prompt signatures you can define yourself, and `arcane-agents status learn-prompt` to create a signature from a live screen.
+- Keyboard-first Character search, per-Character silencing, and a volume control for voice lines.
+- Shift+PageUp, PageDown, Up, and Down scroll the terminal.
+
+### Changed
+
+- Each open terminal view has its own tmux session, so two views no longer affect each other.
+- Finished work stays marked for review across browsers and restarts.
+- Characters stay on the map when their terminal disappears.
+- The newest Characters appear first in the roster.
+- The npm package is about half its former size.
+
+### Fixed
+
+- Status detection for current versions of Claude Code, Codex, and Oh My Pi, including several cases that showed the wrong state.
+
+## 1.3.1 (22/07/2026)
+
+See the [commit history](https://github.com/thomasrice/arcane-agents/commits/v1.3.1) for this and earlier versions.

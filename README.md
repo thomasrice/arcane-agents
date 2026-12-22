@@ -579,6 +579,8 @@ You can also bind Vite to a specific private interface with `npm run dev -- --ho
 
 ## Development
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) before sending a change, and [CHANGELOG.md](CHANGELOG.md) for what is new. Report security problems as described in [SECURITY.md](SECURITY.md).
+
 ```bash
 git clone https://github.com/thomasrice/arcane-agents.git
 cd arcane-agents
