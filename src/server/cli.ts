@@ -9,6 +9,8 @@ import { runStatus } from "./cli/commands/status";
 import { runSetup } from "./cli/commands/setup";
 import { runWhispers, whisperCommands } from "./cli/commands/whispers";
 import { runSpawn } from "./cli/commands/spawn";
+import { runList, runRead } from "./cli/commands/characters";
+import { runSkill } from "./cli/commands/skill";
 import { readPackageVersion, resolveAppRoot, setAppRoot } from "./utils/appRoot";
 
 function extractSessionFlag(args: string[]): { sessionName: string | undefined; remainingArgs: string[] } {
@@ -82,6 +84,12 @@ async function runCli(): Promise<number> {
       return runStatus(commandArgs, sessionName);
     case "spawn":
       return runSpawn(commandArgs, sessionName);
+    case "list":
+      return runList(commandArgs, sessionName);
+    case "read":
+      return runRead(commandArgs, sessionName);
+    case "skill":
+      return runSkill(commandArgs);
     case "whisper":
     case "inbox":
     case "history":
@@ -115,6 +123,9 @@ Usage:
   arcane-agents sessions [list|delete <name>]
   arcane-agents status learn-prompt <worker> [options]
   arcane-agents spawn --project <id> --runtime <id> [options] [-- <command...>]
+  arcane-agents list [characters|projects|runtimes] [--json]
+  arcane-agents read <character> [--lines <count>]
+  arcane-agents skill [install]
   arcane-agents doctor
   arcane-agents --help
   arcane-agents --version
@@ -127,6 +138,9 @@ Commands:
   sessions   List or delete named sessions
   status     Inspect or calibrate worker status detection
   spawn      Create a Character on the running server, optionally with a prompt
+  list       List Characters, or the projects and runtimes you can spawn
+  read       Print the end of a Character's Terminal
+  skill      Print the guide for AI agents, or install it as a skill
   doctor     Check dependencies and runtime command availability
   help       Show this help message
   version    Print CLI version

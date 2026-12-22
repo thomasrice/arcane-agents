@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 
-const shippedSources = ["assets/characters", ":(glob)assets/maps/*.json", "public"];
+const shippedSources = ["assets/characters", ":(glob)assets/maps/*.json", "public", "skills"];
 
 if (fs.existsSync(".git")) {
   const untracked = execFileSync("git", ["ls-files", "--others", "--", ...shippedSources], { encoding: "utf8" }).trim();

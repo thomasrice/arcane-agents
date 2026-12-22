@@ -25,7 +25,7 @@ Read [docs/contexts/characters/CONTEXT.md](docs/contexts/characters/CONTEXT.md) 
 src/
   server/         # Express server, API, tmux, status monitor
     cli.ts        #   CLI entry; parses argv and dispatches to cli/commands
-    cli/          #   Per-command modules (start/init/setup/config/sessions/doctor/spawn/status/whispers) + arg/prompt/starter-config helpers
+    cli/          #   Per-command modules (start/init/setup/config/sessions/doctor/spawn/list/read/skill/status/whispers) + arg/prompt/starter-config helpers
     index.ts / bootstrapApp.ts   # Server bootstrap
     bootstrap/    #   Express app assembly, server context, WS upgrade, shutdown
     http/         #   REST API routes, zod request schemas, asyncRoute wrapper, typed error responses

@@ -21,7 +21,8 @@
     "!assets/characters/launch-preview.html",
     "assets/maps/*.json",
     "assets/maps/backgrounds/outpost-v1-2x.png",
-    "config.example.yaml"
+    "config.example.yaml",
+    "skills"
   ],
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

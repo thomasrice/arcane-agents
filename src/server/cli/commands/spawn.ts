@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import type { Worker } from "../../../shared/types";
-import { applySessionOverrides, getArcaneAgentsPaths, loadResolvedConfig } from "../../config/loadConfig";
-import { apiBaseUrl } from "../serverApi";
+import { apiBaseUrl, requestServer } from "../serverApi";
+import { loadSessionConfig } from "./characters";
 
 interface SpawnArgs {
   project?: string;
@@ -33,9 +33,8 @@ export async function runSpawn(args: string[], sessionName: string | undefined):
 
   try {
     const parsed = parseSpawnArgs(args);
-    const config = applySessionOverrides(loadResolvedConfig(getArcaneAgentsPaths(sessionName)), sessionName);
-    const baseUrl = apiBaseUrl(config);
-    const worker = await postSpawn(baseUrl, {
+    const config = loadSessionConfig(sessionName);
+    const worker = await requestServer<Worker>(config, "/api/workers/spawn", {
       projectId: parsed.project,
       runtimeId: parsed.runtime,
       command: parsed.command,
@@ -43,7 +42,7 @@ export async function runSpawn(args: string[], sessionName: string | undefined):
       avatarType: parsed.avatar,
       prompt: parsed.promptFile !== undefined ? readPromptFile(parsed.promptFile) : parsed.prompt
     });
-    const url = `${baseUrl}/?worker=${encodeURIComponent(worker.id)}`;
+    const url = `${apiBaseUrl(config)}/?worker=${encodeURIComponent(worker.id)}`;
 
     if (parsed.json) {
       console.log(JSON.stringify({ ...worker, url }, null, 2));
@@ -95,31 +94,12 @@ function readPromptFile(promptFile: string): string {
   return fs.readFileSync(promptFile === "-" ? 0 : promptFile, "utf8");
 }
 
-async function postSpawn(baseUrl: string, body: Record<string, unknown>): Promise<Worker> {
-  let response: Response;
-  try {
-    response = await fetch(`${baseUrl}/api/workers/spawn`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body)
-    });
-  } catch {
-    throw new Error(`Could not reach Arcane Agents at ${baseUrl}. Is it running?`);
-  }
-
-  const payload: unknown = await response.json().catch(() => undefined);
-  if (!response.ok) {
-    const message = (payload as { error?: string } | undefined)?.error ?? response.statusText;
-    throw new Error(`Spawn failed (HTTP ${response.status}): ${message}`);
-  }
-  return payload as Worker;
-}
-
 export function printSpawnHelp(): void {
   console.log(`Usage:
   arcane-agents spawn --project <id> --runtime <id> [options] [-- <command...>]
 
 Creates a Character on the running Arcane Agents server and prints a link to it.
+Run 'arcane-agents list projects' and 'arcane-agents list runtimes' to see the IDs.
 
 Options:
   --name <name>          Display name for the Character.
