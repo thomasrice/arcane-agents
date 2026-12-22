@@ -28,7 +28,8 @@ Orange means an agent is waiting for you. Gold means it has finished. Everything
 Paste this into Claude Code, Codex, or any agent that can run commands:
 
 ```text
-Read https://raw.githubusercontent.com/thomasrice/arcane-agents/main/skills/arcane-agents/setup.md and set up Arcane Agents for me.
+Set up Arcane Agents for me, following this guide:
+https://raw.githubusercontent.com/thomasrice/arcane-agents/main/skills/arcane-agents/setup.md
 ```
 
 It installs Arcane, adds your projects and agents, starts it, and gives you the link.
@@ -89,7 +90,8 @@ New Claude Code, Codex, and OpenCode sessions can then start agents you can watc
 The skill uses ordinary commands, so you can run them yourself:
 
 ```bash
-arcane-agents spawn --project my-app --runtime claude --name "Test fixer" --prompt "Fix the failing tests."
+arcane-agents spawn --project my-app --runtime claude --name "Test fixer" \
+  --prompt "Fix the failing tests."
 arcane-agents list
 arcane-agents read "Test fixer"
 ```

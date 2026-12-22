@@ -218,7 +218,9 @@ export class OrchestratorService {
 
   async captureWorkerText(workerId: string, lines: number): Promise<string> {
     const worker = this.requireWorker(workerId);
-    const text = await this.tmux.capturePaneText(worker.tmuxRef, lines);
+    const text = await this.tmux.capturePaneText(worker.tmuxRef, lines).catch(() => {
+      throw conflictError(`The Terminal of '${worker.displayName ?? worker.name}' is not available.`, "worker_terminal_unavailable");
+    });
     return text.replace(/^(?:[ \t]*\n)+/, "").replace(/\s+$/, "");
   }
 
