@@ -18,10 +18,11 @@ export async function runDoctor(): Promise<number> {
 
   const nodeVersion = process.versions.node;
   const [nodeMajor, nodeMinor] = nodeVersion.split(".").map(Number);
-  if (nodeMajor > 20 || (nodeMajor === 20 && nodeMinor >= 19)) {
+  // The first releases of each line that can require() an ES module, which nanoid is.
+  if (nodeMajor > 22 || (nodeMajor === 22 && nodeMinor >= 12) || (nodeMajor === 20 && nodeMinor >= 19)) {
     checks.push({ status: "ok", label: "Node.js", detail: `v${nodeVersion}` });
   } else {
-    checks.push({ status: "fail", label: "Node.js", detail: `v${nodeVersion} (requires >= 20.19)` });
+    checks.push({ status: "fail", label: "Node.js", detail: `v${nodeVersion} (requires 20.19+ or 22.12+)` });
   }
 
   const paths = getArcaneAgentsPaths();

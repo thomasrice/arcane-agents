@@ -112,11 +112,16 @@ function readConfigFile(filePath: string): JsonObject {
 }
 
 /** YAML reads a section whose entries are all commented out as null. Treat it, and an empty file, as unset. */
-function withoutEmptySections(config: unknown): unknown {
-  if (config === null) {
-    return {};
+export function withoutEmptySections(config: unknown): unknown {
+  return config === null ? {} : dropNullEntries(config);
+}
+
+function dropNullEntries(value: unknown): unknown {
+  if (!isRecord(value)) {
+    return value;
   }
-  return isRecord(config) ? Object.fromEntries(Object.entries(config).filter(([, value]) => value !== null)) : config;
+  const entries = Object.entries(value).filter(([, entry]) => entry !== null);
+  return Object.fromEntries(entries.map(([key, entry]) => [key, dropNullEntries(entry)]));
 }
 
 function isRecord(value: unknown): value is JsonObject {

@@ -4,7 +4,7 @@ Bug reports, fixes, and support for more agents are welcome. For a larger change
 
 ## Setting up
 
-You need tmux and Node.js 20.19 or newer. CI uses Node.js 22.
+You need tmux and Node.js 20.19+ or 22.12+. CI uses Node.js 22.
 
 `npm run dev` stops whatever is using ports 7600 and 7601, including an Arcane you already have running. To leave that one alone, use the separate instance below instead.
 

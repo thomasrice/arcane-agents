@@ -3,6 +3,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import YAML, { isMap, isScalar, isSeq } from "yaml";
 import type { PromptSignature } from "../../shared/types";
+import { withoutEmptySections } from "../config/loadConfig";
 import { partialConfigSchema } from "../config/schema";
 
 export interface PromptSignatureFileSystem {
@@ -30,7 +31,12 @@ export async function appendPromptSignature(
     throw new Error(`Invalid YAML in ${localOverridePath}: ${document.errors[0].message}`);
   }
 
-  validatePartialConfig(document.toJS() ?? {}, localOverridePath);
+  validatePartialConfig(withoutEmptySections(document.toJS()), localOverridePath);
+  for (const emptyPath of [["status", "extraPromptSignatures"], ["status"]]) {
+    if (document.getIn(emptyPath) === null) {
+      document.deleteIn(emptyPath);
+    }
+  }
   const existingExtras = document.getIn(["status", "extraPromptSignatures"], true);
   if (
     isSeq(existingExtras) &&
@@ -54,7 +60,7 @@ export async function appendPromptSignature(
     throw new Error(`Invalid config in ${localOverridePath}: status.extraPromptSignatures must be a list.`);
   }
 
-  validatePartialConfig(document.toJS() ?? {}, localOverridePath);
+  validatePartialConfig(withoutEmptySections(document.toJS()), localOverridePath);
   const tempPath = path.join(
     path.dirname(localOverridePath),
     `.${path.basename(localOverridePath)}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`

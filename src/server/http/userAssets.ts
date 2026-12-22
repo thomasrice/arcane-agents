@@ -38,7 +38,12 @@ export function serveUserAssets(): RequestHandler {
       return next();
     }
 
-    const [avatarType, avatarFolder] = rest;
+    const [avatarType, avatarFolder, ...file] = rest;
+    if (file.length === 0) {
+      // Not a sprite or clip. The manifest route is registered later under this path.
+      return next();
+    }
+
     if (findAvatarFolder(avatarType ?? "") === path.join(userRoot, "characters")) {
       // This avatar is entirely the user's, so nothing falls through to a bundled namesake.
       const notFound = () => void res.status(404).end();

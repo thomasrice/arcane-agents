@@ -24,7 +24,7 @@
     "config.example.yaml"
   ],
   "engines": {
-    "node": ">=20.19"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
     "dev": "node ./dev.mjs",

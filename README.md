@@ -114,7 +114,7 @@ Arcane Agents gives each local agent a place on a shared map and keeps its real 
 
 ### Requirements
 
-- Node.js 20.19 or newer and npm
+- Node.js 20.19+ or 22.12+, and npm
 - tmux (3.8 or newer for [direct Whisper delivery](#using-whispers); older versions use the inbox)
 - At least one terminal runtime command, such as `claude`, `codex`, `opencode`, `omp`, `agy`, or `bash`
 - Optional: `git` for project/worktree discovery and a terminal app for the external-terminal button (`xdg-terminal-exec` unless [configured](#external-terminal))

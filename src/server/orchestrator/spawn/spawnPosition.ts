@@ -30,15 +30,20 @@ export function loadMapSpec(map: string): MapSpec | undefined {
       width: typeof parsed.width === "number" ? parsed.width : undefined,
       height: typeof parsed.height === "number" ? parsed.height : undefined,
       tileSize: parsed.tileSize,
-      spawnArea: isSpawnArea(parsed.spawnArea) ? parsed.spawnArea : undefined
+      spawnArea: isSpawnArea(parsed.spawnArea, parsed) ? parsed.spawnArea : undefined
     };
   } catch {
     return undefined;
   }
 }
 
-function isSpawnArea(area: Partial<MapSpawnArea> | undefined): area is MapSpawnArea {
-  return [area?.x1, area?.y1, area?.x2, area?.y2].every(Number.isFinite);
+function isSpawnArea(area: Partial<MapSpawnArea> | undefined, map: Partial<RawMap>): area is MapSpawnArea {
+  const { x1, y1, x2, y2 } = area ?? {};
+  return isTileRange(x1, x2, map.width) && isTileRange(y1, y2, map.height);
+}
+
+function isTileRange(from: unknown, to: unknown, limit: unknown): boolean {
+  return Number.isInteger(from) && Number.isInteger(to) && 0 <= Number(from) && Number(from) <= Number(to) && Number(to) < Number(limit);
 }
 
 export function nextSpawnPosition(input: NextSpawnPositionInput): WorkerPosition {
