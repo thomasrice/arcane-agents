@@ -36,6 +36,8 @@ function createConfig(): ResolvedConfig {
       promptSignatures: [],
       rules: []
     },
+    terminal: { externalCommand: ["xdg-terminal-exec"] },
+    whispers: { directDelivery: true },
     server: {
       host: "127.0.0.1",
       port: 7600,

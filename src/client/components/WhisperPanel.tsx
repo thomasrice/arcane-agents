@@ -26,7 +26,7 @@ export function EnvelopeIcon(): JSX.Element {
 function WakeToggle({ worker }: { worker: Worker }): JSX.Element {
   const enabled = useAppStore((state) => state.whispers.autoWake.includes(worker.id));
   const privacyMode = useAppStore((state) => state.privacyMode);
-  const supported = useAppStore((state) => state.whispers.directDelivery);
+  const delivery = useAppStore((state) => state.whispers.directDelivery);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -45,11 +45,13 @@ function WakeToggle({ worker }: { worker: Worker }): JSX.Element {
   return (
     <div className="whisper-wake">
       <label>
-        <input type="checkbox" role="switch" checked={supported && enabled} disabled={pending || !supported} onChange={() => void toggle()} />
+        <input type="checkbox" role="switch" checked={delivery === "on" && enabled} disabled={pending || delivery !== "on"} onChange={() => void toggle()} />
         Direct delivery to {maskPrivateText(getCharacterName(worker), privacyMode)}
       </label>
-      <small>{!supported
+      <small>{delivery === "unsupported"
         ? "Direct delivery needs tmux 3.8 or newer. This Character can fetch Whispers with arcane-agents inbox."
+        : delivery === "off"
+        ? "Direct delivery is off in the Arcane config. This Character can fetch Whispers with arcane-agents inbox."
         : enabled
         ? "Each Whisper starts a turn when the Claude Code or Codex prompt is idle and empty. Other terminals use the inbox."
         : "Inbox only. This Character can fetch Whispers with arcane-agents inbox."}</small>
@@ -136,7 +138,7 @@ function WhisperLog({ worker, peer, directory, onReply }: {
                   {message.viaOperator && <span>via operator</span>}
                   <span title={message.deliveredAt ?? message.readAt ?? undefined}>
                     {message.deliveredAt ? "Delivered to terminal" : message.readAt ? "Read" :
-                      summary.directDelivery && summary.autoWake.includes(message.recipientId) ? "Queued" : "Unread"}
+                      summary.directDelivery === "on" && summary.autoWake.includes(message.recipientId) ? "Queued" : "Unread"}
                   </span>
                   {inbound && sender && (
                     <button className="whisper-link" aria-label={`Reply to #${message.id}`} onClick={() => onReply(message)}>

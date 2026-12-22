@@ -225,7 +225,7 @@ export class OrchestratorService {
   async openInExternalTerminal(workerId: string): Promise<void> {
     const worker = this.requireWorker(workerId);
     try {
-      await this.tmux.openInExternalTerminal(worker.tmuxRef, worker.id);
+      await this.tmux.openInExternalTerminal(worker.tmuxRef, this.config.terminal.externalCommand);
     } catch (error) {
       if (error instanceof Error && error.message.includes("not available")) {
         throw conflictError(`Agent '${workerId}' is unavailable for external terminal attach.`, "worker_terminal_unavailable");

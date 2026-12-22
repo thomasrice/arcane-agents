@@ -116,6 +116,14 @@ export interface ResolvedConfig {
       pollIntervalMs: number;
     };
   };
+  terminal: {
+    /** Opens a terminal window; the command to run in it is appended. */
+    externalCommand: string[];
+  };
+  whispers: {
+    /** False keeps every Whisper in the inbox, so no message can start a model turn. */
+    directDelivery: boolean;
+  };
   server: {
     host: string;
     port: number;

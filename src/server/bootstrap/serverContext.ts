@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import type { ResolvedConfig } from "../../shared/types";
+import type { DirectDelivery } from "../../shared/whispers";
 import { describeMapProblem } from "../assets/mapCatalog";
 import { createDefaultConfig } from "../config/schema";
 import { DiscoveryService } from "../config/discovery";
@@ -67,13 +68,7 @@ export async function createServerContext(sessionName?: string): Promise<ServerC
     });
   }
 
-  const tmuxVersion = await readTmuxVersion(baseConfig.backend.tmux.socketName);
-  const directDelivery = supportsDirectDelivery(tmuxVersion);
-  if (!directDelivery) {
-    console.log(
-      `[arcane-agents] Whispers will use the inbox only: direct delivery needs tmux ${directDeliveryTmuxVersion} or newer (found ${tmuxVersion ?? "none"}).`
-    );
-  }
+  const directDelivery = await resolveDirectDelivery(baseConfig);
   const whispers = new WhisperMonitor(workers, hub, tmux, directDelivery);
   const codexWindows = new CodexWindowIndex(tmux, paths.cacheDir);
   const statusMonitor = new StatusMonitor({
@@ -113,4 +108,20 @@ export async function createServerContext(sessionName?: string): Promise<ServerC
     terminalBridge,
     statusMonitor
   };
+}
+
+async function resolveDirectDelivery(config: ResolvedConfig): Promise<DirectDelivery> {
+  if (!config.whispers.directDelivery) {
+    return "off";
+  }
+
+  const tmuxVersion = await readTmuxVersion(config.backend.tmux.socketName);
+  if (supportsDirectDelivery(tmuxVersion)) {
+    return "on";
+  }
+
+  console.log(
+    `[arcane-agents] Whispers will use the inbox only: direct delivery needs tmux ${directDeliveryTmuxVersion} or newer (found ${tmuxVersion ?? "none"}).`
+  );
+  return "unsupported";
 }

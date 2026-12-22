@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import type { ResolvedConfig, TmuxRef } from "../../shared/types";
+import { conflictError } from "../http/appError";
 import type { Whisper } from "../../shared/whispers";
 import { detectClipboardCopyCommand } from "../platform/clipboard";
-import { shellQuote } from "../platform/shell";
+import { findExecutable, shellQuote } from "../platform/shell";
 import { wakeForWhispers } from "./whisperWake";
 
 const execFileAsync = promisify(execFile);
@@ -197,7 +198,7 @@ export class TmuxAdapter {
     return windows;
   }
 
-  async openInExternalTerminal(ref: TmuxRef, _workerId: string): Promise<void> {
+  async openInExternalTerminal(ref: TmuxRef, [launcher, ...launcherArgs]: string[]): Promise<void> {
     const target = this.target(ref);
     const live = await this.windowExists(ref);
     if (!live) {
@@ -207,8 +208,8 @@ export class TmuxAdapter {
     await new Promise<void>((resolve, reject) => {
       const guardCommand = ["tmux", ...buildTmuxAttachArgs(target, this.config)].map(shellQuote).join(" ");
       const child = spawn(
-        "xdg-terminal-exec",
-        ["sh", "-lc", guardCommand],
+        findExecutable(launcher) ?? launcher,
+        [...launcherArgs, "sh", "-lc", guardCommand],
         {
           detached: true,
           stdio: "ignore"
@@ -217,7 +218,7 @@ export class TmuxAdapter {
 
       child.once("error", (error) => {
         const reason = error instanceof Error ? error.message : String(error);
-        reject(new Error(`Failed to launch external terminal via xdg-terminal-exec: ${reason}`));
+        reject(conflictError(`Failed to launch external terminal with '${launcher}': ${reason}. Set terminal.externalCommand in the config to use another terminal.`, "external_terminal_failed"));
       });
 
       child.once("spawn", () => {

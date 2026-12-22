@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { WhisperSummary } from "../../shared/whispers";
+import type { DirectDelivery, WhisperSummary } from "../../shared/whispers";
 import type { WorkerRepository } from "../persistence/workerRepository";
 import type { WorkerStatusDecision } from "../status/decide";
 import type { TmuxAdapter } from "../tmux/tmuxAdapter";
@@ -27,7 +27,7 @@ export class WhisperMonitor {
     private readonly workers: WorkerRepository,
     private readonly hub: RealtimeHub,
     private readonly tmux: TmuxAdapter,
-    private readonly directDelivery: boolean
+    private readonly directDelivery: DirectDelivery
   ) {}
 
   summary(): WhisperSummary {
@@ -68,7 +68,7 @@ export class WhisperMonitor {
     } else if (!decisionFor) {
       return;
     }
-    if (!this.directDelivery) return;
+    if (this.directDelivery !== "on") return;
     for (const id of Object.keys(summary.unread)) {
       if (!summary.autoWake.includes(id) || this.checking.has(id)) continue;
       const runtime = idleRuntime(this.decisionFor?.(id));

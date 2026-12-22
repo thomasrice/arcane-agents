@@ -157,6 +157,20 @@ backend:
     sessionName: arcane-agents
     pollIntervalMs: 2500
 
+# Command that opens a new terminal window for the external-terminal button.
+# The command to run inside the window is appended. Use one of these lines.
+# terminal:
+#   externalCommand: ["xdg-terminal-exec"]
+#   externalCommand: ["wezterm", "start", "--"]
+#   externalCommand: ["alacritty", "-e"]
+
+# With tmux 3.8 or newer, Whispers are typed into idle Claude Code and Codex
+# prompts, which starts a model turn. Set this to false to keep every Whisper in
+# the inbox, whatever a Character's own Direct delivery switch says. Older tmux
+# versions always use the inbox.
+# whispers:
+#   directDelivery: true
+
 # Server bind settings.
 server:
   host: 127.0.0.1

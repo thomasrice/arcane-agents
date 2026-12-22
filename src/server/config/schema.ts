@@ -209,6 +209,14 @@ const backendSchema = z.object({
   })
 });
 
+const terminalSchema = z.object({
+  externalCommand: z.array(z.string().min(1)).min(1)
+});
+
+const whispersSchema = z.object({
+  directDelivery: z.boolean()
+});
+
 const serverSchema = z.object({
   host: z.string().min(1),
   port: z.number().int().min(1).max(65535),
@@ -254,6 +262,8 @@ export const partialConfigSchema = z
           .optional()
       })
       .optional(),
+    terminal: terminalSchema.partial().optional(),
+    whispers: whispersSchema.partial().optional(),
     server: serverSchema.partial().optional()
   })
   .passthrough();
@@ -269,6 +279,8 @@ export const resolvedConfigSchema = z.object({
   map: mapSchema,
   audio: audioSchema,
   backend: backendSchema,
+  terminal: terminalSchema,
+  whispers: whispersSchema,
   server: serverSchema
 });
 
@@ -317,6 +329,12 @@ export function createDefaultConfig(): ResolvedConfig {
         sessionName: "arcane-agents",
         pollIntervalMs: 2500
       }
+    },
+    terminal: {
+      externalCommand: ["xdg-terminal-exec"]
+    },
+    whispers: {
+      directDelivery: true
     },
     server: {
       host: "127.0.0.1",

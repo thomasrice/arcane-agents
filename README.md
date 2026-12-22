@@ -52,7 +52,7 @@ Arcane Agents gives each local agent a place on a shared map and keeps its real 
 
 - Each worker is a tmux window driven through `node-pty` and streamed over WebSockets.
 - The embedded xterm.js terminal supports normal interactive programs, colour, resize, mouse input, and low-latency typing.
-- Open the selected worker in an external terminal on supported Linux desktops.
+- Open the selected worker in an external terminal of your choice.
 - Browser reconnects do not kill the underlying process; Arcane reconciles persisted worker state with tmux.
 - Drag-select terminal text to copy it to the clipboard of the computer viewing Arcane Agents—even when the server runs on another machine.
 
@@ -117,7 +117,7 @@ Arcane Agents gives each local agent a place on a shared map and keeps its real 
 - Node.js 20 or newer and npm
 - tmux (3.8 or newer for [direct Whisper delivery](#using-whispers); older versions use the inbox)
 - At least one terminal runtime command, such as `claude`, `codex`, `opencode`, `omp`, `agy`, or `bash`
-- Optional: `git` for project/worktree discovery and `xdg-terminal-exec` for the Linux external-terminal button
+- Optional: `git` for project/worktree discovery and a terminal app for the external-terminal button (`xdg-terminal-exec` unless [configured](#external-terminal))
 
 ### Install
 
@@ -148,8 +148,8 @@ npm uninstall -g arcane-agents       # uninstall
 
 | Platform | Support |
 |---|---|
-| Linux | Fully supported and recommended. The external-terminal button uses `xdg-terminal-exec`. |
-| macOS | The core app, tmux management, and embedded terminal work. Opening an agent in an external terminal is currently Linux-oriented. |
+| Linux | Fully supported and recommended. The external-terminal button uses `xdg-terminal-exec` unless you [choose another terminal](#external-terminal). |
+| macOS | The core app, tmux management, and embedded terminal work. [Choose a terminal](#external-terminal) to use the external-terminal button. |
 | Windows | Run Arcane Agents inside WSL2 with Ubuntu or another Linux distribution. |
 
 If installing tmux manually:
@@ -195,7 +195,12 @@ arcane-agents whisper --list
 arcane-agents whisper Developer "Switching projects clears the filter. Please check the project selector."
 ```
 
-**Direct delivery** is on by default and needs tmux 3.8 or newer. On older versions Arcane says so at startup, in `arcane-agents doctor`, and in **Messages**, and Whispers wait in the inbox. Arcane submits the message as labelled peer feedback when the recipient's Claude Code or Codex prompt is idle and empty. This can start a model turn, even with no browser open. Arcane queues messages while the agent is busy, there is a draft or a dialog, or the terminal cannot be verified. To use the inbox only, open **Messages** on the receiving Character and turn off **Direct delivery**.
+**Direct delivery** is on by default and needs tmux 3.8 or newer. On older versions Arcane says so at startup, in `arcane-agents doctor`, and in **Messages**, and Whispers wait in the inbox. Arcane submits the message as labelled peer feedback when the recipient's Claude Code or Codex prompt is idle and empty. This can start a model turn, even with no browser open. Arcane queues messages while the agent is busy, there is a draft or a dialog, or the terminal cannot be verified. To use the inbox only, open **Messages** on the receiving Character and turn off **Direct delivery**. To turn it off everywhere, set it in the config:
+
+```yaml
+whispers:
+  directDelivery: false
+```
 
 The developer can reply using the message number in the prompt or inbox. A reply follows the original sender across renames. For example, if the message was #42, use the following commands.
 
@@ -375,7 +380,9 @@ A complete starter file is available at `config.example.yaml`.
 | `audio` | Client sound enablement. |
 | `avatars` | Avatar types excluded from random assignment. |
 | `backend.tmux` | Dedicated tmux socket, session, and polling interval. |
-| `server` | API host and port. |
+| `terminal` | The app behind the external-terminal button. |
+| `whispers` | Whether Whispers may be typed into idle prompts. |
+| `server` | API host, port, and extra allowed hostnames. |
 
 ### Projects
 
@@ -495,6 +502,15 @@ backend:
 ```
 
 The dedicated socket lets Arcane ship mouse- and clipboard-friendly tmux defaults without changing your main tmux configuration. `pollIntervalMs` has a minimum of 250 ms.
+
+### External terminal
+
+```yaml
+terminal:
+  externalCommand: ["wezterm", "start", "--"]
+```
+
+The external-terminal button runs this command with the terminal session's command added to the end, so any app that accepts a command to run will work. Other examples are `["alacritty", "-e"]` and `["kitty"]`. The default is `["xdg-terminal-exec"]`.
 
 ### Audio and avatars
 

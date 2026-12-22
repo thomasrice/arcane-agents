@@ -30,13 +30,7 @@ export async function runDoctor(): Promise<number> {
   if (tmuxPath) {
     const version = await readTmuxVersion(configResult.config?.backend.tmux.socketName ?? "arcane-agents");
     checks.push({ status: "ok", label: "tmux", detail: `${version ?? "unknown version"} (${tmuxPath})` });
-    if (!supportsDirectDelivery(version)) {
-      checks.push({
-        status: "warn",
-        label: "Whispers",
-        detail: `inbox only; direct delivery needs tmux ${directDeliveryTmuxVersion} or newer`
-      });
-    }
+    checks.push({ label: "Whispers", ...describeWhisperDelivery(version, configResult.config) });
   } else {
     const installRecommendation = recommendTmuxInstall({
       platform: process.platform,
@@ -64,17 +58,15 @@ export async function runDoctor(): Promise<number> {
 
   checks.push(...configResult.checks);
 
-  if (process.platform === "linux") {
-    const xdgTerminalExecPath = findExecutable("xdg-terminal-exec");
-    if (xdgTerminalExecPath) {
-      checks.push({ status: "ok", label: "xdg-terminal-exec", detail: xdgTerminalExecPath });
-    } else {
-      checks.push({
-        status: "warn",
-        label: "xdg-terminal-exec",
-        detail: "optional dependency for external terminal button"
-      });
-    }
+  const externalTerminal = configResult.config?.terminal.externalCommand[0];
+  if (externalTerminal) {
+    const externalTerminalPath = findExecutable(externalTerminal);
+    checks.push({
+      status: externalTerminalPath ? "ok" : "warn",
+      label: "External terminal",
+      detail:
+        externalTerminalPath ?? `${externalTerminal} not found; optional, set terminal.externalCommand to use another`
+    });
   }
 
   printDoctorReport(checks);
@@ -157,4 +149,17 @@ function printDoctorReport(checks: CheckResult[]): void {
   } else {
     console.log("[arcane-agents] doctor passed.");
   }
+}
+
+function describeWhisperDelivery(
+  tmuxVersion: string | undefined,
+  config: ResolvedConfig | undefined
+): Pick<CheckResult, "status" | "detail"> {
+  if (config?.whispers.directDelivery === false) {
+    return { status: "ok", detail: "inbox only; direct delivery is off in the config" };
+  }
+  if (!supportsDirectDelivery(tmuxVersion)) {
+    return { status: "warn", detail: `inbox only; direct delivery needs tmux ${directDeliveryTmuxVersion} or newer` };
+  }
+  return { status: "ok", detail: "direct delivery to idle Claude Code and Codex prompts" };
 }
