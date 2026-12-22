@@ -2,15 +2,26 @@
   "name": "arcane-agents",
   "version": "1.3.1",
   "description": "Local-first visual control room for tmux-backed coding agents",
+  "license": "MIT",
+  "author": "Thomas Rice",
+  "homepage": "https://github.com/thomasrice/arcane-agents#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thomasrice/arcane-agents.git"
+  },
+  "bugs": {
+    "url": "https://github.com/thomasrice/arcane-agents/issues"
+  },
   "bin": {
     "arcane-agents": "dist/server/cli.js"
   },
   "files": [
     "dist",
-    "assets",
-    "config.example.yaml",
-    "README.md",
-    "LICENSE"
+    "assets/characters",
+    "!assets/characters/launch-preview.html",
+    "assets/maps/*.json",
+    "assets/maps/backgrounds/outpost-v1-2x.png",
+    "config.example.yaml"
   ],
   "engines": {
     "node": ">=20"
@@ -21,10 +32,10 @@
     "dev:stack": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "ARCANE_AGENTS_API_PORT=7601 tsx watch src/server/index.ts",
     "dev:client": "vite --port 7600",
-    "build": "vite build && tsc -p tsconfig.server.build.json",
+    "build": "vite build && node -e \"for (const dir of ['server', 'shared']) fs.rmSync('dist/' + dir, { recursive: true, force: true })\" && tsc -p tsconfig.server.build.json",
     "start": "node dist/server/cli.js start",
     "cli": "tsx src/server/cli.ts",
-    "prepack": "npm run build",
+    "prepack": "node check-package.mjs && npm run build",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
