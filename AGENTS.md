@@ -2,11 +2,9 @@
 
 Arcane Agents is a local-first visual control room for managing terminal-backed coding workflows on a top-down pixel-art map.
 
-`plan.md` is the in-progress structural refactor plan (approved 17/07/2026) — read it for the refactor's phased task lists, findings, and rationale.
-
 ## Domain Context
 
-Read [[docs/contexts/characters/CONTEXT]] before introducing or changing language for Characters, their presentation assets, or their terminal lifecycle.
+Read [docs/contexts/characters/CONTEXT.md](docs/contexts/characters/CONTEXT.md) before introducing or changing language for Characters, their presentation assets, or their terminal lifecycle.
 
 ## Tech Stack
 
@@ -27,14 +25,15 @@ Read [[docs/contexts/characters/CONTEXT]] before introducing or changing languag
 src/
   server/         # Express server, API, tmux, status monitor
     cli.ts        #   CLI entry; parses argv and dispatches to cli/commands
-    cli/          #   Per-command modules (start/init/setup/config/sessions/doctor) + arg/prompt/starter-config helpers
+    cli/          #   Per-command modules (start/init/setup/config/sessions/doctor/spawn/status/whispers) + arg/prompt/starter-config helpers
     index.ts / bootstrapApp.ts   # Server bootstrap
     bootstrap/    #   Express app assembly, server context, WS upgrade, shutdown
     http/         #   REST API routes, zod request schemas, asyncRoute wrapper, typed error responses
     orchestrator/ #   Worker lifecycle (spawn/stop/restart); spawn/ planning + reconcile/ pure tmux-reconciliation planner
-    status/       #   Poll loop classifying each worker idle/working/attention/error; runtimes/ (per-runtime RuntimeAdapters: claude/codex/openCode/generic) + claudeTranscript/ tailing
+    status/       #   Poll loop classifying each worker idle/working/attention/error; runtimes/ (per-runtime RuntimeAdapters: claude/codex/openCode/omp/antigravity/generic) + claudeTranscript/ tailing
     tmux/         #   tmux shell-out adapter and argv builders
     platform/     #   Cross-platform shell helpers (findExecutable, shellQuote) + clipboard/WSL detection
+    whispers/     #   Messages between Characters: SQLite mailbox, direct delivery to idle prompts, Codex identity
     ws/           #   Realtime broadcast hub + node-pty terminal bridge (WebSocket <-> PTY)
     persistence/  #   better-sqlite3 worker repository
     config/       #   YAML config load + schema, project discovery
@@ -49,6 +48,8 @@ src/
     hooks/        #   Server sync, worker actions, store reconciliation, fades, voice lines, terminal focus
     hotkeys/      #   Declarative shortcut registry + matcher
     sprites/      #   Sprite-sheet loading
+    app/          #   Shared client constants and helpers (layout, privacy mode, spawn options)
+    terminal/     #   xterm.js extras: clipboard, custom keys, soft keyboard, touch scrolling
     api.ts / assetUrls.ts   # Typed REST client and asset-URL builders
   shared/         # Types and constants shared between client and server (incl. mapSpec)
 ```

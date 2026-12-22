@@ -16,19 +16,9 @@ import { compilePromptSignatures } from "./promptSignatures";
  *         -> deriveWorkerStatusDecision
  *     -> { status, reasons }
  *
- * A Phase 2 refactor will collapse these layers into a RuntimeAdapter design
- * (see plan.md, "Phase 2 — Status subsystem rebuild"). These tests pin the
- * CURRENT observable behaviour so that refactor is provably behaviour-preserving
- * except where it deliberately flips a case.
- *
- * The owner's #1 pain point is false "working" and false "idle". Where the code
- * today produces a status we believe is WRONG, the case is asserted as-is and
- * flagged with:
- *
- *   // pins current behaviour — known false-working case, see plan.md
- *
- * so Phase 2 (plan.md line ~109: "demote generic-parser matches to weak evidence
- * for known agent runtimes") can flip it deliberately and update the assertion.
+ * These tests pin observable behaviour, so a refactor of the layers underneath is
+ * provably behaviour-preserving except where it deliberately flips a case. The
+ * failures that matter most are false "working" and false "idle".
  *
  * Time: evaluateWorkerStatus reads Date.now() internally. We freeze the clock
  * with fake timers and express every observation timestamp as an offset from
@@ -194,7 +184,7 @@ describe("status decision — Claude runtime", () => {
   });
 
   it("reads a finished Claude as idle even while scrollback tool words are still fresh", () => {
-    // Fixed (plan A6 / Phase 2b): the generic parser no longer promotes scrollback
+    // The generic parser no longer promotes scrollback
     // tool/path words to working evidence for an agent runtime. Same finished pane
     // as above, but output changed <8s ago (a fresh repaint). With no native active
     // signal (no transcript, no ✻ progress spinner, no active task), a *finished*
@@ -441,7 +431,7 @@ describe("status decision — Codex runtime", () => {
       "",
       "› Find and fix a bug in @filename",
       "",
-      "  gpt-5.6-sol low · ~/code/personal-assistant · weekly 98% left"
+      "  gpt-5.6-sol low · ~/code/storefront-service · weekly 98% left"
     ].join("\n");
 
     const result = evaluate({ runtime: "codex", output, outputQuietForMs: 15_000 });
@@ -469,7 +459,7 @@ describe("status decision — Codex runtime", () => {
   });
 
   it("reads a finished Codex as idle even while a scrollback git word is still fresh", () => {
-    // Fixed (plan A6 / Phase 2b): scrollback tool/path words no longer count as
+    // Scrollback tool/path words no longer count as
     // working evidence for an agent runtime. Codex has finished (no "esc to
     // interrupt" active signal, no child process), so the fresh scrollback "git"
     // no longer reads as working — it correctly settles to idle.
@@ -559,7 +549,7 @@ describe("status decision — OpenCode runtime", () => {
   });
 
   it("reads OpenCode as idle from fresh scrollback when there is no active-interrupt signal", () => {
-    // Fixed (plan A6 / Phase 2b): with no footer hints and no "esc interrupt"
+    // With no footer hints and no "esc interrupt"
     // active signal, neither the generic parser's scrollback tool/path words nor
     // the adapter's lingering "Thinking:" activity label count as working evidence
     // for an agent runtime. A finished OpenCode turn now reads idle instead of
@@ -588,8 +578,7 @@ describe("status decision — OpenCode runtime", () => {
 
   it("treats a recoverable tool error as non-error (does not escalate to error status)", () => {
     // pins current behaviour — a transient/recoverable tool error on an agent
-    // runtime is classified recoverable, never error. (plan.md A4 notes the
-    // recoverable sub-paths all collapse to one outcome; this asserts that outcome.)
+    // runtime is classified recoverable, never error.
     const output = ["Thinking: retrying the request", "", "Error: connection refused"].join("\n");
 
     const result = evaluate({ runtime: "opencode", output, outputQuietForMs: 2_000, priorStatus: "idle" });
@@ -815,7 +804,7 @@ describe("status decision — Codex hosted as a bare `node` pane", () => {
     "",
     "› Run /review on my current changes",
     "",
-    "  gpt-5.6-terra medium fast · ~/code/personal-assistant · weekly 93% left · Main [default]"
+    "  gpt-5.6-terra medium fast · ~/code/storefront-service · weekly 93% left · Main [default]"
   ].join("\n");
 
   const finishedCodexNodePane = [
@@ -826,18 +815,18 @@ describe("status decision — Codex hosted as a bare `node` pane", () => {
     "",
     "› Run /review on my current changes",
     "",
-    "  gpt-5.6-terra medium fast · ~/code/personal-assistant · weekly 93% left · Main [default]"
+    "  gpt-5.6-terra medium fast · ~/code/storefront-service · weekly 93% left · Main [default]"
   ].join("\n");
 
   const currentFinishedCodexNodePane = [
-    "• Ran cd ~/code/app && ./kamal app details -d peons",
-    "  └ all five peon roles are running",
+    "• Ran cd ~/code/app && ./kamal app details -d tasks",
+    "  └ all five task roles are running",
     "",
     "─ Worked for 14m 15s ─",
     "",
     "› Find and fix a bug in @filename",
     "",
-    "  gpt-5.5 medium fast · ~/code/personal-assistant"
+    "  gpt-5.5 medium fast · ~/code/storefront-service"
   ].join("\n");
 
   const codexRuntimeProcess: AgentRuntimeProcess = {
@@ -929,7 +918,7 @@ describe("status decision — oh-my-pi (omp) hosted as a bare `node` pane", () =
     "",
     " ⠧ Reading airline evaluation result ⟨esc⟩",
     "",
-    "╭──     GPT-5.6-Sol · 󰪣 high   ~/code/personal-assistant   master *1   39.3%/272K 󰁨  $350.89 (sub) ──╮",
+    "╭──     GPT-5.6-Sol · 󰪣 high   ~/code/storefront-service   master *1   39.3%/272K 󰁨  $123.89 (sub) ──╮",
     "╰─  ─╯"
   ].join("\n");
 
@@ -942,11 +931,11 @@ describe("status decision — oh-my-pi (omp) hosted as a bare `node` pane", () =
     "",
     " ⠏ Evaluating recovered airline response ⟨esc⟩",
     "",
-    "╭──     GPT-5.6-Sol · 󰪣 high   ~/code/personal-assistant   master *1   39.2%/272K 󰁨  $350.79 (sub) ──╮",
+    "╭──     GPT-5.6-Sol · 󰪣 high   ~/code/storefront-service   master *1   39.2%/272K 󰁨  $123.79 (sub) ──╮",
     "╰─  ─╯"
   ].join("\n");
 
-  // Current at-rest chrome captured from Kioxia: no live spinner and no dollar
+  // Current at-rest chrome captured live: no live spinner and no dollar
   // cost in the prompt bar. Fresh scrollback tool words WOULD flap a generic
   // worker to working; native OMP classification must demote them.
   const finishedOmpNodePane = [
@@ -954,7 +943,7 @@ describe("status decision — oh-my-pi (omp) hosted as a bare `node` pane", () =
     "│ Ran git status → nothing to commit │",
     "╰──────────────────────────────────────────────╯",
     "",
-    "╭── K3 · max · ~/code/personal-assistant · master *1 · 27.5%/1M · (sub) ──╮",
+    "╭── K3 · max · ~/code/storefront-service · master *1 · 27.5%/1M · (sub) ──╮",
     "╰─                                                                      ─╯"
   ].join("\n");
 
@@ -1116,7 +1105,7 @@ describe("status decision — freshness boundaries", () => {
       priorStatus: "idle"
     });
 
-    // Fixed (plan A6 / Phase 2b): the parsed-strong evidence window no longer
+    // The parsed-strong evidence window no longer
     // produces a flip for an agent runtime. Scrollback tool/path words never count
     // as working evidence for Claude, so a *finished* Claude reads idle whether the
     // repaint was fresh (inside the old window) or stale (outside it) — both halves

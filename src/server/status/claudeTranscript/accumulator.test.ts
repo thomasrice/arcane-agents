@@ -10,7 +10,7 @@ import { buildSnapshot } from "./snapshot";
 import type { ClaudeTranscriptState } from "./types";
 
 // Golden safety-net for the parser + accumulator lifecycle. These tests pin the
-// CURRENT observable behaviour (active vs finished) so a Phase 2 refactor can be
+// CURRENT observable behaviour (active vs finished) so a refactor can be
 // validated against it. Prose/status-text strings are deliberately NOT asserted.
 
 const T0 = Date.UTC(2026, 0, 1, 12, 0, 0);

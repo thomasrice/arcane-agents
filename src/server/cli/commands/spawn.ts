@@ -132,6 +132,6 @@ Options:
 When a prompt is given the Terminal stays open as a login shell after the runtime exits.
 
 Example:
-  arcane-agents spawn --project personal-assistant --runtime claude \\
-    --name Vesper --avatar gothic-witch --prompt-file task.md -- dc --model opus`);
+  arcane-agents spawn --project my-app --runtime claude \\
+    --name Reviewer --avatar gothic-witch --prompt-file task.md -- claude --model opus`);
 }

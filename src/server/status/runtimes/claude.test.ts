@@ -50,9 +50,9 @@ describe("claudeAdapter.detect", () => {
   it("reads a finished pane (completion text, chrome, no spinner) as prompt-only (captured live)", () => {
     const output = [
       "  copies with images — I pulled one back out of R2 to confirm: valid HTML, images inlined as data: URIs,",
-      "  stripped (1.9–3.9 MB each). This supersedes the manual Labyrinth mirror.",
+      "  stripped (1.9–3.9 MB each). This supersedes the manual archive mirror.",
       "",
-      "  - Global \"Company Publications\" feed (/fh/company-publications) — a Data-nav tab beside Acta.",
+      "  - Global \"Release Announcements\" feed (/app/release-announcements) — a Docs-nav tab beside Home.",
       "",
       "─────────────────────────",
       "❯ ",

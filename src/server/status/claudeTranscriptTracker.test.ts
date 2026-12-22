@@ -452,7 +452,7 @@ describe("ClaudeTranscriptTracker", () => {
     });
   });
 
-  // --- Activity-correlation attachment (v1.4.1) ---
+  // --- Activity-correlation attachment ---
   //
   // Start-time matching is conservative: a known-but-old process start attaches
   // ONLY a transcript whose first record lands in the session-start window. That
@@ -471,7 +471,7 @@ describe("ClaudeTranscriptTracker", () => {
     return tracker.poll(worker, "claude", undefined, panePid, { paneOutputChanged: true });
   }
 
-  it("attaches a lockstep transcript on a long-lived pane after N qualifying polls (the acta case)", async () => {
+  it("attaches a lockstep transcript on a long-lived pane after N qualifying polls", async () => {
     // Known process start three days old; the active conversation is a fresh file
     // whose first record is recent, so start-time matching finds nothing.
     const worker = createWorker({ createdAt: isoAgo(3 * DAY_MS) });

@@ -600,7 +600,7 @@ function collectWorkingEvidence(context: DecisionContext, hasRecoverableParserEr
     context.interactiveCommands
   );
 
-  // Fix (plan A6): the generic activity parser matches on any scrollback line
+  // The generic activity parser matches on any scrollback line
   // mentioning a tool/path word ("Read foo.ts", "git status"). For an AGENT
   // runtime that is a false-working source — the words linger in scrollback for
   // seconds after the agent has finished. An agent runtime therefore reads

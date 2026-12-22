@@ -42,7 +42,7 @@ function makeWorker(overrides: Partial<Worker> = {}): Worker {
     name: "pa-shell-ab12",
     displayName: "Research Desk",
     projectId: "pa",
-    projectPath: "/home/user/projects/pa",
+    projectPath: "/home/user/projects/app",
     runtimeId: "claude",
     runtimeLabel: "Claude Code",
     // Note the comma-and-space inside an element: a naive comma-join would
@@ -78,7 +78,7 @@ describe("WorkerRepository save/load round-trip", () => {
       name: "pa-shell-ab12",
       displayName: "Research Desk",
       projectId: "pa",
-      projectPath: "/home/user/projects/pa",
+      projectPath: "/home/user/projects/app",
       runtimeId: "claude",
       runtimeLabel: "Claude Code",
       command: ["claude", "--flag", "fix parser for a, b, c", "--json"],
@@ -161,7 +161,7 @@ describe("WorkerRepository upsert semantics", () => {
   });
 
   it("preserves the original created_at on upsert and ignores an incoming change to it", () => {
-    // pins current behaviour — see plan.md
+    // pins current behaviour
     // The upsert's DO UPDATE SET does not include created_at, so re-saving the
     // same id keeps the first-seen creation time. listWorkers ordering depends
     // on created_at, so this immutability is load-bearing.
@@ -388,7 +388,7 @@ describe("WorkerRepository legacy-schema migration", () => {
         id: "wkr-legacy",
         name: "legacy-window",
         project_id: "pa",
-        project_path: "/home/user/projects/pa",
+        project_path: "/home/user/projects/app",
         runtime_id: "shell",
         runtime_label: "Shell",
         command_json: JSON.stringify(["bash", "-l"]),
@@ -417,7 +417,7 @@ describe("WorkerRepository legacy-schema migration", () => {
       name: "legacy-window",
       displayName: undefined,
       projectId: "pa",
-      projectPath: "/home/user/projects/pa",
+      projectPath: "/home/user/projects/app",
       runtimeId: "shell",
       runtimeLabel: "Shell",
       command: ["bash", "-l"],
@@ -471,7 +471,7 @@ describe("WorkerRepository legacy-schema migration", () => {
   });
 
   it("coerces an unrecognised movement_mode value to the hold fallback", () => {
-    // pins current behaviour — see plan.md
+    // pins current behaviour
     // fromRow only recognises "wander"; every other stored value (including a
     // hypothetical future mode) collapses to "hold".
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });

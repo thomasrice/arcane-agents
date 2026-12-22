@@ -16,7 +16,7 @@ describe("ompAdapter.detect", () => {
     "",
     " ⠧ Reading airline evaluation result ⟨esc⟩",
     "",
-    "╭──     GPT-5.6-Sol · 󰪣 high   ~/code/personal-assistant   master *1   39.3%/272K 󰁨  $350.89 (sub) ──────────────────╮",
+    "╭──     GPT-5.6-Sol · 󰪣 high   ~/code/storefront-service   master *1   39.3%/272K 󰁨  $123.89 (sub) ──────────────────╮",
     "╰─                                                                                                                  ─╯"
   ].join("\n");
 
@@ -30,16 +30,16 @@ describe("ompAdapter.detect", () => {
     "",
     " ⠏ Evaluating recovered airline response ⟨esc⟩",
     "",
-    "╭──     GPT-5.6-Sol · 󰪣 high   ~/code/personal-assistant   master *1   39.2%/272K 󰁨  $350.79 (sub) ──────────────────╮",
+    "╭──     GPT-5.6-Sol · 󰪣 high   ~/code/storefront-service   master *1   39.2%/272K 󰁨  $123.79 (sub) ──────────────────╮",
     "╰─                                                                                                                  ─╯"
   ].join("\n");
 
-  // Captured live at rest from the Kioxia session. Current omp prompt chrome
+  // Captured live at rest. Current omp prompt chrome
   // keeps the model/context bar but no longer includes a running dollar cost.
   const atRestOmpPane = [
     "Plan is current and the remaining reachable work is done.",
     "",
-    "╭── K3 · max · ~/code/personal-assistant · master *1 · 27.5%/1M · (sub) ──╮",
+    "╭── K3 · max · ~/code/storefront-service · master *1 · 27.5%/1M · (sub) ──╮",
     "╰─                                                                      ─╯"
   ].join("\n");
 
@@ -102,7 +102,7 @@ describe("ompAdapter.detect", () => {
       [
         "Tool output copied this line:",
         "│ Enter select · n note · ↑/↓ move · Esc cancel       │",
-        "╭── K3 · max · ~/code/personal-assistant · master · 27.5%/1M · (sub) ──╮"
+        "╭── K3 · max · ~/code/storefront-service · master · 27.5%/1M · (sub) ──╮"
       ].join("\n")
     );
 

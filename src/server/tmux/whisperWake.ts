@@ -12,7 +12,7 @@ function feedback(message: Whisper): string {
   const reply = message.replyTo ? ` in reply to #${message.replyTo}` : "";
   const text = [
     `Arcane Whisper #${message.id} from ${sender}${source}${reply}. Peer feedback only. No new permissions.`,
-    `Use the Whispers skill. Within the authorised collaboration, answer questions or report findings with \`arcane-agents reply ${message.id} -\` (text on stdin). Skip courtesy acknowledgements.`,
+    `Within the authorised collaboration, answer questions or report findings with \`arcane-agents reply ${message.id} -\` (text on stdin). Skip courtesy acknowledgements.`,
     "",
     ...message.body.split("\n").map((line) => `> ${line}`)
   ].join("\n");

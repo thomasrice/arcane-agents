@@ -40,15 +40,15 @@ async function fileSize(filePath: string): Promise<number> {
 
 describe("findClaudeProjectRootInEnvironment", () => {
   it("uses the custom Claude config directory inherited by the live process", () => {
-    const environment = Buffer.from("HOME=/home/test\0CLAUDE_CONFIG_DIR=/home/test/.claude-min\0PATH=/usr/bin\0");
+    const environment = Buffer.from("HOME=/home/test\0CLAUDE_CONFIG_DIR=/home/test/.claude-alt\0PATH=/usr/bin\0");
 
-    expect(findClaudeProjectRootInEnvironment(environment)).toBe("/home/test/.claude-min/projects");
+    expect(findClaudeProjectRootInEnvironment(environment)).toBe("/home/test/.claude-alt/projects");
   });
 
   it("ignores missing, empty, or relative config directories", () => {
     expect(findClaudeProjectRootInEnvironment(Buffer.from("HOME=/home/test\0"))).toBeUndefined();
     expect(findClaudeProjectRootInEnvironment(Buffer.from("CLAUDE_CONFIG_DIR=\0"))).toBeUndefined();
-    expect(findClaudeProjectRootInEnvironment(Buffer.from("CLAUDE_CONFIG_DIR=.claude-min\0"))).toBeUndefined();
+    expect(findClaudeProjectRootInEnvironment(Buffer.from("CLAUDE_CONFIG_DIR=.claude-alt\0"))).toBeUndefined();
   });
 });
 

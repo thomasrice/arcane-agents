@@ -43,7 +43,7 @@ describe("codexAdapter.detect", () => {
     "",
     "› Run /review on my current changes",
     "",
-    "  gpt-5.6-terra medium fast · ~/code/personal-assistant · weekly 93% left · Main [default]"
+    "  gpt-5.6-terra medium fast · ~/code/storefront-service · weekly 93% left · Main [default]"
   ].join("\n");
 
   const finishedCodexPane = [
@@ -54,10 +54,10 @@ describe("codexAdapter.detect", () => {
     "",
     "› Run /review on my current changes",
     "",
-    "  gpt-5.6-terra medium fast · ~/code/personal-assistant · weekly 93% left · Main [default]"
+    "  gpt-5.6-terra medium fast · ~/code/storefront-service · weekly 93% left · Main [default]"
   ].join("\n");
 
-  // Captured from codex-min v0.144.6 after the model ended its turn with a
+  // Captured from Codex v0.144.6 after the model ended its turn with a
   // direct question and returned to the ordinary input box.
   const questionCodexPane = [
     '› Ask me exactly "Which colour do you choose: red or blue?" and wait for my answer.',
@@ -66,20 +66,20 @@ describe("codexAdapter.detect", () => {
     "",
     "› Find and fix a bug in @filename",
     "",
-    "  gpt-5.6-sol low · ~/code/personal-assistant · weekly 98% left"
+    "  gpt-5.6-sol low · ~/code/storefront-service · weekly 98% left"
   ].join("\n");
 
   // Captured live from current shell-hosted Codex sessions. These builds omit
   // the legacy rate-limit / [default] suffix but retain the › input box and
   // model · working-directory footer.
   const currentFinishedCodexPane = [
-    "• ~/bin/deploy-peons completed successfully.",
+    "• ~/bin/deploy-worker completed successfully.",
     "",
     "─ Worked for 14m 15s ─",
     "",
     "› Find and fix a bug in @filename",
     "",
-    "  gpt-5.5 medium fast · ~/code/personal-assistant"
+    "  gpt-5.5 medium fast · ~/code/storefront-service"
   ].join("\n");
 
   const currentGoalPausedCodexPane = [
@@ -140,7 +140,7 @@ describe("codexAdapter.detect", () => {
         "",
         "› Find and fix a bug in @filename",
         "",
-        "  gpt-5.6-sol low · ~/code/personal-assistant · weekly 98% left"
+        "  gpt-5.6-sol low · ~/code/storefront-service · weekly 98% left"
       ].join("\n")
     );
 
