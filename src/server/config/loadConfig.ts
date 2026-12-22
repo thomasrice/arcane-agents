@@ -60,10 +60,10 @@ export function getArcaneAgentsPaths(sessionName?: string): ArcaneAgentsPaths {
 }
 
 export function loadResolvedConfig(paths = getArcaneAgentsPaths()): ResolvedConfig {
-  const defaults = createDefaultConfig();
   const userConfig = readConfigFile(paths.configPath);
   const localOverride = readConfigFile(paths.localOverridePath);
 
+  const defaults = defaultsFor([userConfig, localOverride]);
   const merged = deepMerge(deepMerge(defaults as unknown as JsonObject, userConfig), localOverride);
   applyStatusExtensions(merged as JsonObject);
   const parsed = resolvedConfigSchema.parse(merged) as ResolvedConfig;
@@ -94,6 +94,24 @@ export function loadResolvedConfig(paths = getArcaneAgentsPaths()): ResolvedConf
   validateReferences(normalizedShortcutConfig);
 
   return normalizedShortcutConfig;
+}
+
+/**
+ * The default project, which is the folder Arcane started in, only stands in
+ * until the user has their own. Shortcuts written against it keep working.
+ */
+function defaultsFor(userConfigs: JsonObject[]): ResolvedConfig {
+  const defaults = createDefaultConfig();
+  const hasOwnProjects = userConfigs.some(
+    (config) => Object.keys(config.projects ?? {}).length > 0 || (config.discovery as unknown[] | undefined)?.length
+  );
+  const shortcuts = userConfigs.flatMap((config) => (config.shortcuts ?? []) as ResolvedConfig["shortcuts"]);
+  const defaultNames = Object.entries(defaults.projects).flatMap(([id, project]) => [id, project.shortName]);
+  if (hasOwnProjects && !shortcuts.some((shortcut) => defaultNames.includes(shortcut.project))) {
+    defaults.projects = {};
+    defaults.shortcuts = [];
+  }
+  return defaults;
 }
 
 function readConfigFile(filePath: string): JsonObject {
