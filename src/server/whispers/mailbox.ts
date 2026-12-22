@@ -161,7 +161,7 @@ export class Mailbox {
     `).run(new Date().toISOString(), id).changes;
   }
 
-  summary(): WhisperSummary {
+  summary(): Omit<WhisperSummary, "directDelivery"> {
     const latest = this.db.prepare("SELECT coalesce(max(id), 0) FROM whispers").pluck().get() as number;
     const counts = this.db.prepare<[], { recipient: string; count: number }>(`
       SELECT recipient_id AS recipient, count(*) AS count FROM whispers

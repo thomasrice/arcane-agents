@@ -209,7 +209,7 @@ const initialAudioVolumeState = loadAudioVolumeStateFromStorage();
 export const useAppStore = create<AppStore>()((set, get) => ({
   config: null,
   workers: [],
-  whispers: { latest: 0, unread: {}, autoWake: [] },
+  whispers: { latest: 0, unread: {}, autoWake: [], directDelivery: true },
   workersHydrated: false,
   errorText: undefined,
 

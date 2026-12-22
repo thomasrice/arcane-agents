@@ -6,6 +6,7 @@ import { OrchestratorService } from "../orchestrator/orchestratorService";
 import { WorkerRepository } from "../persistence/workerRepository";
 import { StatusMonitor } from "../status/statusMonitor";
 import { TmuxAdapter } from "../tmux/tmuxAdapter";
+import { directDeliveryTmuxVersion, readTmuxVersion, supportsDirectDelivery } from "../tmux/tmuxVersion";
 import { CodexWindowIndex } from "../whispers/codexIdentity";
 import { WhisperMonitor } from "../whispers/whisperMonitor";
 import { RealtimeHub } from "../ws/realtimeHub";
@@ -58,7 +59,14 @@ export async function createServerContext(sessionName?: string): Promise<ServerC
     });
   }
 
-  const whispers = new WhisperMonitor(workers, hub, tmux);
+  const tmuxVersion = await readTmuxVersion(baseConfig.backend.tmux.socketName);
+  const directDelivery = supportsDirectDelivery(tmuxVersion);
+  if (!directDelivery) {
+    console.log(
+      `[arcane-agents] Whispers will use the inbox only: direct delivery needs tmux ${directDeliveryTmuxVersion} or newer (found ${tmuxVersion ?? "none"}).`
+    );
+  }
+  const whispers = new WhisperMonitor(workers, hub, tmux, directDelivery);
   const codexWindows = new CodexWindowIndex(tmux, paths.cacheDir);
   const statusMonitor = new StatusMonitor({
     onPollComplete: (decisionFor) => {

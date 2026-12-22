@@ -75,7 +75,7 @@ async function runCli(): Promise<number> {
     case "config":
       return runConfig(commandArgs);
     case "doctor":
-      return runDoctor();
+      return await runDoctor();
     case "sessions":
       return runSessions(commandArgs);
     case "status":

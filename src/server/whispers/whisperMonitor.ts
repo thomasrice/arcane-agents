@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import type { WhisperSummary } from "../../shared/whispers";
 import type { WorkerRepository } from "../persistence/workerRepository";
 import type { WorkerStatusDecision } from "../status/decide";
 import type { TmuxAdapter } from "../tmux/tmuxAdapter";
@@ -25,8 +26,13 @@ export class WhisperMonitor {
   constructor(
     private readonly workers: WorkerRepository,
     private readonly hub: RealtimeHub,
-    private readonly tmux: TmuxAdapter
+    private readonly tmux: TmuxAdapter,
+    private readonly directDelivery: boolean
   ) {}
+
+  summary(): WhisperSummary {
+    return { ...this.workers.mailbox.summary(), directDelivery: this.directDelivery };
+  }
 
   // The CLI writes directly to SQLite. Coalesce the writes for each commit.
   // The status poll also drains the queue if watches are unavailable or missed.
@@ -54,7 +60,7 @@ export class WhisperMonitor {
 
   refresh(decisionFor?: DecisionFor): void {
     if (decisionFor) this.decisionFor = decisionFor;
-    const summary = this.workers.mailbox.summary();
+    const summary = this.summary();
     const snapshot = JSON.stringify(summary);
     if (snapshot !== this.previous) {
       this.previous = snapshot;
@@ -62,6 +68,7 @@ export class WhisperMonitor {
     } else if (!decisionFor) {
       return;
     }
+    if (!this.directDelivery) return;
     for (const id of Object.keys(summary.unread)) {
       if (!summary.autoWake.includes(id) || this.checking.has(id)) continue;
       const runtime = idleRuntime(this.decisionFor?.(id));

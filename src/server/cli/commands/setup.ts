@@ -76,7 +76,7 @@ export async function runSetup(args: string[]): Promise<number> {
     return 1;
   }
 
-  const doctorExitCode = runDoctor();
+  const doctorExitCode = await runDoctor();
   if (doctorExitCode === 0) {
     console.log("[arcane-agents] next: edit your config if needed with 'arcane-agents config edit', then run 'arcane-agents'.");
   } else {

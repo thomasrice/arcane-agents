@@ -115,7 +115,7 @@ Arcane Agents gives each local agent a place on a shared map and keeps its real 
 ### Requirements
 
 - Node.js 20 or newer and npm
-- tmux
+- tmux (3.8 or newer for [direct Whisper delivery](#using-whispers); older versions use the inbox)
 - At least one terminal runtime command, such as `claude`, `codex`, `opencode`, `omp`, `agy`, or `bash`
 - Optional: `git` for project/worktree discovery and `xdg-terminal-exec` for the Linux external-terminal button
 
@@ -195,7 +195,7 @@ arcane-agents whisper --list
 arcane-agents whisper Developer "Switching projects clears the filter. Please check the project selector."
 ```
 
-**Direct delivery** is on by default. Arcane submits the message as labelled peer feedback when the recipient's Claude Code or Codex prompt is idle and empty. This can start a model turn, even with no browser open. Arcane queues messages while the agent is busy, there is a draft or a dialog, or the terminal cannot be verified. To use the inbox only, open **Messages** on the receiving Character and turn off **Direct delivery**.
+**Direct delivery** is on by default and needs tmux 3.8 or newer. On older versions Arcane says so at startup, in `arcane-agents doctor`, and in **Messages**, and Whispers wait in the inbox. Arcane submits the message as labelled peer feedback when the recipient's Claude Code or Codex prompt is idle and empty. This can start a model turn, even with no browser open. Arcane queues messages while the agent is busy, there is a draft or a dialog, or the terminal cannot be verified. To use the inbox only, open **Messages** on the receiving Character and turn off **Direct delivery**.
 
 The developer can reply using the message number in the prompt or inbox. A reply follows the original sender across renames. For example, if the message was #42, use the following commands.
 

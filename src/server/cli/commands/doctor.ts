@@ -3,6 +3,7 @@ import type { ResolvedConfig } from "../../../shared/types";
 import { getArcaneAgentsPaths, loadResolvedConfig } from "../../config/loadConfig";
 import { findExecutable } from "../../platform/shell";
 import { recommendTmuxInstall } from "../../setup/prerequisites";
+import { directDeliveryTmuxVersion, readTmuxVersion, supportsDirectDelivery } from "../../tmux/tmuxVersion";
 
 type CheckStatus = "ok" | "warn" | "fail";
 
@@ -12,7 +13,7 @@ interface CheckResult {
   detail: string;
 }
 
-export function runDoctor(): number {
+export async function runDoctor(): Promise<number> {
   const checks: CheckResult[] = [];
 
   const nodeVersion = process.versions.node;
@@ -23,9 +24,19 @@ export function runDoctor(): number {
     checks.push({ status: "fail", label: "Node.js", detail: `v${nodeVersion} (requires >= 20)` });
   }
 
+  const paths = getArcaneAgentsPaths();
+  const configResult = safeLoadConfig(paths);
   const tmuxPath = findExecutable("tmux");
   if (tmuxPath) {
-    checks.push({ status: "ok", label: "tmux", detail: tmuxPath });
+    const version = await readTmuxVersion(configResult.config?.backend.tmux.socketName ?? "arcane-agents");
+    checks.push({ status: "ok", label: "tmux", detail: `${version ?? "unknown version"} (${tmuxPath})` });
+    if (!supportsDirectDelivery(version)) {
+      checks.push({
+        status: "warn",
+        label: "Whispers",
+        detail: `inbox only; direct delivery needs tmux ${directDeliveryTmuxVersion} or newer`
+      });
+    }
   } else {
     const installRecommendation = recommendTmuxInstall({
       platform: process.platform,
@@ -41,7 +52,6 @@ export function runDoctor(): number {
     });
   }
 
-  const paths = getArcaneAgentsPaths();
   if (fs.existsSync(paths.configPath)) {
     checks.push({ status: "ok", label: "Config", detail: paths.configPath });
   } else {
@@ -52,7 +62,6 @@ export function runDoctor(): number {
     });
   }
 
-  const configResult = safeLoadConfig(paths);
   checks.push(...configResult.checks);
 
   if (process.platform === "linux") {
@@ -72,7 +81,7 @@ export function runDoctor(): number {
   return checks.some((check) => check.status === "fail") ? 1 : 0;
 }
 
-function safeLoadConfig(paths: ReturnType<typeof getArcaneAgentsPaths>): { checks: CheckResult[] } {
+function safeLoadConfig(paths: ReturnType<typeof getArcaneAgentsPaths>): { checks: CheckResult[]; config?: ResolvedConfig } {
   const checks: CheckResult[] = [];
   let config: ResolvedConfig;
 
@@ -92,7 +101,7 @@ function safeLoadConfig(paths: ReturnType<typeof getArcaneAgentsPaths>): { check
 
   const runtimeCommandResults = checkRuntimeCommands(config);
   checks.push(...runtimeCommandResults.checks);
-  return { checks };
+  return { checks, config };
 }
 
 function checkRuntimeCommands(config: ResolvedConfig): { checks: CheckResult[] } {
