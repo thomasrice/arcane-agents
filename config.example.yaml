@@ -27,7 +27,7 @@ shortcuts:
   - label: SH
     project: workspace
     runtime: shell
-    hotkeys: ["Ctrl+1"]
+    hotkeys: ["Ctrl+Alt+1"]
 
 # Optional examples:
 #
@@ -48,7 +48,7 @@ shortcuts:
 #   - label: APP
 #     project: app
 #     runtime: opencode
-#     hotkeys: ["Ctrl+2"]
+#     hotkeys: ["Ctrl+Alt+2"]
 #   - label: Tests
 #     project: app
 #     runtime: shell
