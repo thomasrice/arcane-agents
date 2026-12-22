@@ -27,6 +27,7 @@ interface CodexSignals {
 
 const codexPromptMatchers: RegExp[] = [
   /needs your approval\./i,
+  /^enter continue\b.*\besc back\b/i,
   /^would you like to run the following command\?/i,
   /^would you like to make the following edits\?/i,
   /^do you want to approve network access to /i,

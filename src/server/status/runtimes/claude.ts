@@ -139,7 +139,9 @@ function extractClaudeBulletText(line: string): string | undefined {
 }
 
 function isClaudeInputPromptLine(line: string): boolean {
-  return /Enter to select.*Esc to cancel/i.test(line);
+  // Footers of the question, folder-trust and tool-approval dialogs. They stay last
+  // on screen, however many lines the options above them wrap to in a narrow panel.
+  return /Enter to (?:select|confirm).*Esc to cancel/i.test(line) || /\btab to amend\b/i.test(line);
 }
 
 function isClaudePromptLine(line: string): boolean {
