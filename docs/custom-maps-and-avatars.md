@@ -12,11 +12,11 @@ Your own artwork lives in `~/.config/arcane-agents/assets/`, which mirrors the b
     <map>.png          Background image
 ```
 
-Updating Arcane never touches this folder. A file here takes priority over the bundled file with the same path. Restart Arcane after changing it.
+Updating Arcane never touches this folder. Restart Arcane after changing it.
 
 ## Maps
 
-1. Put the background image in `maps/`, for example `maps/castle.png`. A 4:3 image of 2560×1920 pixels matches the bundled map.
+1. Choose a name that no bundled map uses, such as `castle`. Put the background image in `maps/`, for example `maps/castle.png`. A 4:3 image of 2560×1920 pixels matches the bundled map.
 2. Create `maps/castle.json`:
 
    ```json

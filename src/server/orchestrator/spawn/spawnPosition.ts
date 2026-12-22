@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import type { Worker, WorkerPosition } from "../../../shared/types";
-import { fallbackSpawnCenter, type RawMap } from "../../../shared/mapSpec";
-import { findAsset } from "../../assets/assetPaths";
+import { fallbackSpawnCenter, type MapSpawnArea, type RawMap } from "../../../shared/mapSpec";
+import { findMapFile } from "../../assets/assetPaths";
 import type { MapSpec } from "./types";
 
 const defaultSpawnSeparationDistancePx = 52;
@@ -14,7 +14,7 @@ interface NextSpawnPositionInput {
 }
 
 export function loadMapSpec(map: string): MapSpec | undefined {
-  const mapPath = findAsset("maps", `${map}.json`);
+  const mapPath = findMapFile(`${map}.json`);
   if (!mapPath) {
     return undefined;
   }
@@ -30,11 +30,15 @@ export function loadMapSpec(map: string): MapSpec | undefined {
       width: typeof parsed.width === "number" ? parsed.width : undefined,
       height: typeof parsed.height === "number" ? parsed.height : undefined,
       tileSize: parsed.tileSize,
-      spawnArea: parsed.spawnArea
+      spawnArea: isSpawnArea(parsed.spawnArea) ? parsed.spawnArea : undefined
     };
   } catch {
     return undefined;
   }
+}
+
+function isSpawnArea(area: Partial<MapSpawnArea> | undefined): area is MapSpawnArea {
+  return [area?.x1, area?.y1, area?.x2, area?.y2].every(Number.isFinite);
 }
 
 export function nextSpawnPosition(input: NextSpawnPositionInput): WorkerPosition {
@@ -64,10 +68,13 @@ function findSpawnPosition({ activeWorkers, spec, spawnSeparationDistancePx, anc
       const tileOffsetY = Math.floor(tileIndex / areaWidth);
       const tileX = spawnArea.x1 + tileOffsetX;
       const tileY = spawnArea.y1 + tileOffsetY;
-      const candidate = {
-        x: (tileX + 0.5) * tileSize,
-        y: (tileY + 0.5) * tileSize
-      };
+      const candidate = clampToMapBounds(
+        {
+          x: (tileX + 0.5) * tileSize,
+          y: (tileY + 0.5) * tileSize
+        },
+        spec
+      );
 
       if (isSpawnPositionFree(candidate, activeWorkers, separation)) {
         return candidate;
@@ -91,10 +98,13 @@ function findSpawnPosition({ activeWorkers, spec, spawnSeparationDistancePx, anc
   for (let attempt = 0; attempt < 10; attempt += 1) {
     const adjustedRadius = radius + attempt * 36;
     const adjustedAngle = angle + attempt * 0.32;
-    const candidate = {
-      x: spawnCenter.x + Math.cos(adjustedAngle) * adjustedRadius,
-      y: spawnCenter.y + Math.sin(adjustedAngle) * adjustedRadius
-    };
+    const candidate = clampToMapBounds(
+      {
+        x: spawnCenter.x + Math.cos(adjustedAngle) * adjustedRadius,
+        y: spawnCenter.y + Math.sin(adjustedAngle) * adjustedRadius
+      },
+      spec
+    );
 
     if (isSpawnPositionFree(candidate, activeWorkers, separation)) {
       return candidate;

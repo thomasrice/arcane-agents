@@ -1,6 +1,9 @@
 import fs from "node:fs";
+import path from "node:path";
 import { hasValidMapSize, mapBackgroundPath, type RawMap } from "../../shared/mapSpec";
-import { findAsset } from "./assetPaths";
+import { findMapFile } from "./assetPaths";
+
+export const imageExtensions = [".png", ".webp", ".jpg", ".jpeg", ".gif"];
 
 /** Why a map cannot be shown, or undefined when its files are all usable. */
 export function describeMapProblem(map: string): string | undefined {
@@ -14,14 +17,18 @@ export function describeMapProblem(map: string): string | undefined {
       return `${map}.logic.json needs a backgroundImage inside the maps folder`;
     }
 
-    return findAsset("maps", background) ? undefined : `its background image ${background} is missing`;
+    if (!imageExtensions.includes(path.extname(background).toLowerCase())) {
+      return `its background image ${background} must be a PNG, WebP, JPEG or GIF`;
+    }
+
+    return findMapFile(background) ? undefined : `its background image ${background} is missing`;
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }
 }
 
 function readMapFile<T extends object>(fileName: string): T {
-  const filePath = findAsset("maps", fileName);
+  const filePath = findMapFile(fileName);
   if (!filePath) {
     throw new Error(`${fileName} is missing`);
   }
