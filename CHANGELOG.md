@@ -4,6 +4,8 @@ Changes that affect people using Arcane Agents. Versions follow [semantic versio
 
 ## Unreleased
 
+## 1.4.0 (23/12/2026)
+
 ### Security
 
 - Arcane now refuses requests from other websites. Previously, a page open in your browser could reach the server on your machine, read the list of Characters, and type into their terminals. Update if you run any earlier version.
@@ -11,6 +13,7 @@ Changes that affect people using Arcane Agents. Versions follow [semantic versio
 
 ### Before you update
 
+- Node.js 20.19 or newer in the 20 line, or 22.12 or newer, is required. Earlier releases could not start the server.
 - If you open Arcane through a VPN name such as `*.ts.net` or through a reverse proxy, add that name to [`server.allowedHosts`](README.md#server). IP addresses, `localhost`, and the machine's own hostname keep working.
 
 ### Added
