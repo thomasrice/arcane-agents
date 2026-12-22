@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Worker, WorkerPosition } from "../../../shared/types";
-import type { LoadedOutpostMap } from "../tileMapLoader";
+import type { LoadedMap } from "../tileMapLoader";
 import {
   constrainViewportToContainMap,
   getBoundingCenter,
@@ -23,7 +23,7 @@ export interface CanvasSize {
 }
 
 interface UseMapCameraInput {
-  mapData: LoadedOutpostMap | undefined;
+  mapData: LoadedMap | undefined;
   workers: Worker[];
   resolveWorkerPosition: (worker: Worker) => WorkerPosition;
 }

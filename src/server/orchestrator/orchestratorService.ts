@@ -18,21 +18,22 @@ import { withClaudeSessionId } from "./spawn/command";
 import { withPrompt } from "./spawn/prompt";
 import { resolveSpawnPlan } from "./spawn/resolveSpawnPlan";
 import { selectNextAvatar } from "./spawn/avatarAllocator";
+import type { MapSpec } from "./spawn/types";
 import { makeWindowName as buildWindowName } from "./spawn/windowName";
-import { loadOutpostSpawnSpec, nextSpawnPosition as computeNextSpawnPosition } from "./spawn/spawnPosition";
+import { clampToMapBounds, loadMapSpec, nextSpawnPosition as computeNextSpawnPosition } from "./spawn/spawnPosition";
 import { TmuxAdapter, type ManagedWindow } from "../tmux/tmuxAdapter";
 
 interface BroadcastInputOptions {
   submit?: boolean;
 }
 
-const outpostSpawnSpec = loadOutpostSpawnSpec();
 const spawnSeparationDistancePx = 52;
 
 export class OrchestratorService {
   private readonly configuredProjects: Record<string, ProjectConfig>;
   private discoveredProjects: Record<string, ProjectConfig> = {};
   private config: ResolvedConfig;
+  private readonly mapSpec: MapSpec | undefined;
 
   constructor(
     initialConfig: ResolvedConfig,
@@ -40,6 +41,7 @@ export class OrchestratorService {
     private readonly tmux: TmuxAdapter
   ) {
     this.config = initialConfig;
+    this.mapSpec = loadMapSpec(initialConfig.map);
     this.configuredProjects = { ...initialConfig.projects };
   }
 
@@ -266,6 +268,16 @@ export class OrchestratorService {
     };
   }
 
+  /** Changing to a smaller map can leave saved Characters beyond its edge, out of reach. */
+  keepWorkersOnMap(): void {
+    for (const worker of this.workers.listWorkers()) {
+      const position = clampToMapBounds(worker.position, this.mapSpec);
+      if (position.x !== worker.position.x || position.y !== worker.position.y) {
+        this.workers.updatePosition(worker.id, position);
+      }
+    }
+  }
+
   async reconcileWithTmux(): Promise<{ updatedWorkers: Worker[]; adoptedWorkers: Worker[] }> {
     const persistedWorkers = this.workers.listWorkers();
 
@@ -352,7 +364,7 @@ export class OrchestratorService {
     const activeWorkers = (workers ?? this.workers.listWorkers()).filter((worker) => worker.status !== "stopped");
     return computeNextSpawnPosition({
       activeWorkers,
-      spec: outpostSpawnSpec,
+      spec: this.mapSpec,
       spawnSeparationDistancePx,
       anchorPositions: anchorWorkers?.map((worker) => worker.position)
     });

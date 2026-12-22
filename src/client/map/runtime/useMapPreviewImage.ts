@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
-import type { LoadedOutpostMap } from "../tileMapLoader";
+import type { LoadedMap } from "../tileMapLoader";
 
 export interface MapPreviewImage {
   mapPreviewImage: HTMLImageElement | undefined;
   mapPreviewLoadError: string | undefined;
 }
 
-/** Loads the outpost background image for the current map, tracking load failures. */
-export function useMapPreviewImage(mapData: LoadedOutpostMap | undefined): MapPreviewImage {
+/** Loads the background image for the current map, tracking load failures. */
+export function useMapPreviewImage(mapData: LoadedMap | undefined): MapPreviewImage {
   const [mapPreviewImage, setMapPreviewImage] = useState<HTMLImageElement | undefined>(undefined);
   const [mapPreviewLoadError, setMapPreviewLoadError] = useState<string | undefined>(undefined);
 

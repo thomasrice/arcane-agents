@@ -1,6 +1,6 @@
 import { useEffect, type MutableRefObject, type RefObject } from "react";
 import type { Worker, WorkerPosition } from "../../../shared/types";
-import type { LoadedOutpostMap } from "../tileMapLoader";
+import type { LoadedMap } from "../tileMapLoader";
 import type { CharacterSpriteSet, SpriteDirection } from "../../sprites/spriteLoader";
 import type { ViewportState } from "../viewportMath";
 import type { SelectionBox } from "../selection";
@@ -23,7 +23,7 @@ export interface MapDrawState {
   viewport: ViewportState;
   workers: Worker[];
   fadingWorkers?: Array<{ worker: Worker; startedAtMs: number }>;
-  mapData: LoadedOutpostMap | undefined;
+  mapData: LoadedMap | undefined;
   spriteLibrary: Partial<Record<string, CharacterSpriteSet>>;
   selectedWorkerId: string | undefined;
   selectedWorkerIds: string[];

@@ -1,5 +1,5 @@
 import type { WorkerPosition } from "../../../shared/types";
-import type { LoadedOutpostMap } from "../tileMapLoader";
+import type { LoadedMap } from "../tileMapLoader";
 import type { CommandFeedback } from "../renderScene";
 import type { MoveOrderInit } from "../runtime/movementSimulation";
 import {
@@ -28,7 +28,7 @@ export interface ManualMoveInput extends ManualMoveConfig {
   workerId: string;
   currentPosition: WorkerPosition;
   targetWorld: WorkerPosition;
-  mapData: LoadedOutpostMap;
+  mapData: LoadedMap;
   blockedTileKeys: Set<string>;
   nowMs: number;
 }

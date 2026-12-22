@@ -1,26 +1,27 @@
 import fs from "node:fs";
 import type { Worker, WorkerPosition } from "../../../shared/types";
-import { fallbackSpawnCenter, type RawOutpostMap } from "../../../shared/mapSpec";
-import { resolveAppPath } from "../../utils/appRoot";
-import type { OutpostMapSpec } from "./types";
+import { fallbackSpawnCenter, type RawMap } from "../../../shared/mapSpec";
+import { findAsset } from "../../assets/assetPaths";
+import type { MapSpec } from "./types";
 
 const defaultSpawnSeparationDistancePx = 52;
 
 interface NextSpawnPositionInput {
   activeWorkers: Worker[];
-  spec: OutpostMapSpec | undefined;
+  spec: MapSpec | undefined;
   spawnSeparationDistancePx?: number;
   anchorPositions?: WorkerPosition[];
 }
 
-export function loadOutpostSpawnSpec(mapPath = resolveAppPath("assets", "maps", "outpost.json")): OutpostMapSpec | undefined {
-  if (!fs.existsSync(mapPath)) {
+export function loadMapSpec(map: string): MapSpec | undefined {
+  const mapPath = findAsset("maps", `${map}.json`);
+  if (!mapPath) {
     return undefined;
   }
 
   try {
     const raw = fs.readFileSync(mapPath, "utf8");
-    const parsed = JSON.parse(raw) as Partial<RawOutpostMap>;
+    const parsed = JSON.parse(raw) as Partial<RawMap>;
     if (typeof parsed.tileSize !== "number") {
       return undefined;
     }
@@ -36,7 +37,11 @@ export function loadOutpostSpawnSpec(mapPath = resolveAppPath("assets", "maps", 
   }
 }
 
-export function nextSpawnPosition({ activeWorkers, spec, spawnSeparationDistancePx, anchorPositions }: NextSpawnPositionInput): WorkerPosition {
+export function nextSpawnPosition(input: NextSpawnPositionInput): WorkerPosition {
+  return clampToMapBounds(findSpawnPosition(input), input.spec);
+}
+
+function findSpawnPosition({ activeWorkers, spec, spawnSeparationDistancePx, anchorPositions }: NextSpawnPositionInput): WorkerPosition {
   const separation = spawnSeparationDistancePx ?? defaultSpawnSeparationDistancePx;
 
   const anchoredCandidate = nextSpawnPositionNearAnchors(anchorPositions, activeWorkers, spec, separation);
@@ -77,6 +82,7 @@ export function nextSpawnPosition({ activeWorkers, spec, spawnSeparationDistance
     };
   }
 
+  const spawnCenter = mapCenter(spec) ?? fallbackSpawnCenter;
   const ringSize = 6;
   const ring = Math.floor(index / ringSize);
   const angle = (index % ringSize) * ((Math.PI * 2) / ringSize);
@@ -86,8 +92,8 @@ export function nextSpawnPosition({ activeWorkers, spec, spawnSeparationDistance
     const adjustedRadius = radius + attempt * 36;
     const adjustedAngle = angle + attempt * 0.32;
     const candidate = {
-      x: fallbackSpawnCenter.x + Math.cos(adjustedAngle) * adjustedRadius,
-      y: fallbackSpawnCenter.y + Math.sin(adjustedAngle) * adjustedRadius
+      x: spawnCenter.x + Math.cos(adjustedAngle) * adjustedRadius,
+      y: spawnCenter.y + Math.sin(adjustedAngle) * adjustedRadius
     };
 
     if (isSpawnPositionFree(candidate, activeWorkers, separation)) {
@@ -96,15 +102,22 @@ export function nextSpawnPosition({ activeWorkers, spec, spawnSeparationDistance
   }
 
   return {
-    x: fallbackSpawnCenter.x + Math.cos(angle) * radius,
-    y: fallbackSpawnCenter.y + Math.sin(angle) * radius
+    x: spawnCenter.x + Math.cos(angle) * radius,
+    y: spawnCenter.y + Math.sin(angle) * radius
   };
+}
+
+function mapCenter(spec: MapSpec | undefined): WorkerPosition | undefined {
+  if (spec?.width === undefined || spec.height === undefined) {
+    return undefined;
+  }
+  return { x: (spec.width * spec.tileSize) / 2, y: (spec.height * spec.tileSize) / 2 };
 }
 
 function nextSpawnPositionNearAnchors(
   anchorPositions: WorkerPosition[] | undefined,
   activeWorkers: Worker[],
-  spec: OutpostMapSpec | undefined,
+  spec: MapSpec | undefined,
   separation: number
 ): WorkerPosition | undefined {
   if (!anchorPositions || anchorPositions.length === 0) {
@@ -158,7 +171,7 @@ function averagePosition(positions: WorkerPosition[]): WorkerPosition {
   };
 }
 
-function clampToMapBounds(candidate: WorkerPosition, spec: OutpostMapSpec | undefined): WorkerPosition {
+export function clampToMapBounds(candidate: WorkerPosition, spec: MapSpec | undefined): WorkerPosition {
   if (!spec || typeof spec.width !== "number" || typeof spec.height !== "number") {
     return candidate;
   }

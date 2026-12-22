@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LoadedOutpostMap } from "./tileMapLoader";
+import type { LoadedMap } from "./tileMapLoader";
 import {
   clampWorldPosition,
   createCardinalWaypoints,
@@ -10,7 +10,7 @@ import {
   tilePathToWaypoints
 } from "./pathfinding";
 
-function createMap(width = 5, height = 5, collisionTileKeys: string[] = []): LoadedOutpostMap {
+function createMap(width = 5, height = 5, collisionTileKeys: string[] = []): LoadedMap {
   return {
     name: "test-map",
     width,

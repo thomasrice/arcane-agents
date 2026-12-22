@@ -1,13 +1,13 @@
-import type { LoadedOutpostMap } from "../../tileMapLoader";
+import type { LoadedMap } from "../../tileMapLoader";
 import { clamp, worldToScreen, type ViewportState } from "../../viewportMath";
 
 const occlusionOverlayAlpha = 0.98;
 const flameRegionMaskCache = new Map<string, { canvas: HTMLCanvasElement; heatCoverage: number }>();
 
-export function drawOutpostPreviewBackgroundLayer(
+export function drawMapBackgroundLayer(
   context: CanvasRenderingContext2D,
   viewport: ViewportState,
-  mapData: LoadedOutpostMap,
+  mapData: LoadedMap,
   image: HTMLImageElement
 ): void {
   const worldWidth = mapData.width * mapData.tileSize;
@@ -20,12 +20,12 @@ export function drawOutpostPreviewBackgroundLayer(
   context.restore();
 }
 
-export function drawOutpostOcclusionOverlayLayer(
+export function drawMapOcclusionLayer(
   context: CanvasRenderingContext2D,
   viewport: ViewportState,
   width: number,
   height: number,
-  mapData: LoadedOutpostMap,
+  mapData: LoadedMap,
   image: HTMLImageElement
 ): void {
   const worldWidth = mapData.width * mapData.tileSize;
@@ -67,7 +67,7 @@ export function drawAmbientFlameEffectsLayer(
   viewport: ViewportState,
   width: number,
   height: number,
-  mapData: LoadedOutpostMap,
+  mapData: LoadedMap,
   backgroundImage: HTMLImageElement,
   nowMs: number
 ): void {

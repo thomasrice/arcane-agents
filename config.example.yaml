@@ -146,6 +146,10 @@ avatars:
   # - minotaur-strategist
   # - gothic-witch
 
+# Map to show. Your own maps and avatars go in ~/.config/arcane-agents/assets;
+# see docs/custom-maps-and-avatars.md.
+# map: outpost
+
 # Backend runtime settings.
 backend:
   tmux:

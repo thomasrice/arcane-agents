@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Worker, WorkerPosition } from "../../../shared/types";
-import type { LoadedOutpostMap } from "../tileMapLoader";
+import type { LoadedMap } from "../tileMapLoader";
 import { isWorldPositionWalkable } from "../pathfinding";
 import { MovementSimulation, type MovementTickInputs, type PositionCommit } from "./movementSimulation";
 
 const noSuppression: ReadonlySet<string> = new Set();
 
-function createMap(width = 30, height = 30, collisionTileKeys: string[] = []): LoadedOutpostMap {
+function createMap(width = 30, height = 30, collisionTileKeys: string[] = []): LoadedMap {
   return {
     name: "test-map",
     width,

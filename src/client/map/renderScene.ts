@@ -1,5 +1,5 @@
 import type { Worker, WorkerPosition } from "../../shared/types";
-import type { LoadedOutpostMap } from "./tileMapLoader";
+import type { LoadedMap } from "./tileMapLoader";
 import type { CharacterSpriteSet } from "../sprites/spriteLoader";
 import type { SelectionBox } from "./selection";
 import { clamp, type ViewportState } from "./viewportMath";
@@ -20,8 +20,8 @@ import {
 } from "./render/layers/workerLayer";
 import {
   drawAmbientFlameEffectsLayer,
-  drawOutpostOcclusionOverlayLayer,
-  drawOutpostPreviewBackgroundLayer
+  drawMapOcclusionLayer,
+  drawMapBackgroundLayer
 } from "./render/layers/mapLayers";
 import { drawSelectionBox } from "./render/layers/selectionLayer";
 import { isWorkerBehindAnyOcclusionRect } from "./render/layers/occlusion";
@@ -49,7 +49,7 @@ export interface DrawSceneInput {
   unreadWhispers: Record<string, number>;
   privacyMode: boolean;
   viewport: ViewportState;
-  mapData: LoadedOutpostMap | undefined;
+  mapData: LoadedMap | undefined;
   spriteLibrary: Partial<Record<string, CharacterSpriteSet>>;
   animationTick: number;
   walkAnimationTick: number;
@@ -102,7 +102,7 @@ export function drawScene({
   const nowMs = Date.now();
 
   if (mapData && mapPreviewImage) {
-    drawOutpostPreviewBackgroundLayer(context, viewport, mapData, mapPreviewImage);
+    drawMapBackgroundLayer(context, viewport, mapData, mapPreviewImage);
   }
 
   if (commandFeedback) {
@@ -161,7 +161,7 @@ export function drawScene({
       }
     }
 
-    drawOutpostOcclusionOverlayLayer(context, viewport, width, height, mapData, mapPreviewImage);
+    drawMapOcclusionLayer(context, viewport, width, height, mapData, mapPreviewImage);
     drawAmbientFlameEffectsLayer(context, viewport, width, height, mapData, mapPreviewImage, nowMs);
 
     for (const worker of workers) {

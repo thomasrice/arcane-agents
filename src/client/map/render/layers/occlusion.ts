@@ -1,5 +1,5 @@
 import type { WorkerPosition } from "../../../../shared/types";
-import type { LoadedOutpostMap } from "../../tileMapLoader";
+import type { LoadedMap } from "../../tileMapLoader";
 
 interface CollisionRect {
   left: number;
@@ -8,7 +8,7 @@ interface CollisionRect {
   bottom: number;
 }
 
-export function isWorkerBehindAnyOcclusionRect(position: WorkerPosition, mapData: LoadedOutpostMap): boolean {
+export function isWorkerBehindAnyOcclusionRect(position: WorkerPosition, mapData: LoadedMap): boolean {
   const footX = position.x;
   const footY = position.y;
   const horizontalPadding = mapData.tileSize * 0.2;

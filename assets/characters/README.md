@@ -1,6 +1,6 @@
 # Character Sprite Assets
 
-Arcane Agents loads character sprites directly from this directory.
+Arcane Agents loads bundled character sprites from this directory. To add your own without changing the install, use `~/.config/arcane-agents/assets/characters/` with the same layout; see [Custom maps and avatars](https://github.com/thomasrice/arcane-agents/blob/main/docs/custom-maps-and-avatars.md).
 
 ## Ownership + License
 

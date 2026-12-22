@@ -367,6 +367,7 @@ A complete starter file is available at `config.example.yaml`.
 |---|---|
 | `projects` | Named working directories in which agents launch. |
 | `runtimes` | Terminal commands and labels, with optional status freshness overrides. |
+| `map` | Which map to show. See [Custom maps and avatars](docs/custom-maps-and-avatars.md). |
 | `shortcuts` | Saved project/runtime recipes, hotkeys, command overrides, and pinned avatars. |
 | `keybindings` | Configurable application keybindings. |
 | `discovery` | Automatic project discovery from directories, worktrees, or globs. |
@@ -612,11 +613,9 @@ src/
 assets/     Maps, character sprites, and optional voice lines
 ```
 
-## Custom avatars
+## Custom maps and avatars
 
-Avatar packs are directory-driven under `assets/characters/<avatar-type>/`. The required sprite files are documented in `assets/characters/README.md`; a compliant folder becomes available automatically.
-
-Optional voice clips live in `assets/characters/<avatar-type>/voice-lines/`. Fixed events use `arrive.mp3`, `attention.mp3`, `complete.mp3`, and `death.mp3`; random variants match `move*.mp3` and `selected*.mp3`.
+Put your own maps, avatars, and voice lines in `~/.config/arcane-agents/assets/`, then choose a map with `map: <name>` in the config. See [Custom maps and avatars](docs/custom-maps-and-avatars.md).
 
 ## Demo
 

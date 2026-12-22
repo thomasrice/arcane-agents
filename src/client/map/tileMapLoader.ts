@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { RawOutpostMap } from "../../shared/mapSpec";
+import { mapBackgroundPath, type RawMap } from "../../shared/mapSpec";
 import { clamp } from "./viewportMath";
 
 export interface FlameClusterBounds {
@@ -17,7 +17,7 @@ export interface FlameCluster {
   bounds: FlameClusterBounds;
 }
 
-export interface LoadedOutpostMap {
+export interface LoadedMap {
   name: string;
   width: number;
   height: number;
@@ -58,17 +58,21 @@ interface RawMapLogicData {
   ambientFlameCells?: unknown;
 }
 
-export function useOutpostMap(): {
-  mapData?: LoadedOutpostMap;
+export function useMapData(map: string | undefined): {
+  mapData?: LoadedMap;
   errorText?: string;
 } {
-  const [mapData, setMapData] = useState<LoadedOutpostMap | undefined>(undefined);
+  const [mapData, setMapData] = useState<LoadedMap | undefined>(undefined);
   const [errorText, setErrorText] = useState<string | undefined>(undefined);
 
   useEffect(() => {
+    if (map === undefined) {
+      return;
+    }
+
     let cancelled = false;
 
-    void loadOutpostMap()
+    void loadMap(map)
       .then((nextMapData) => {
         if (!cancelled) {
           setMapData(nextMapData);
@@ -83,7 +87,7 @@ export function useOutpostMap(): {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [map]);
 
   return {
     mapData,
@@ -91,20 +95,20 @@ export function useOutpostMap(): {
   };
 }
 
-async function loadOutpostMap(): Promise<LoadedOutpostMap> {
-  const rawMap = await fetchJson<RawOutpostMap>("/api/assets/maps/outpost.json");
-  const rawMapLogic = await fetchJson<RawMapLogicData>("/api/assets/maps/outpost.logic.json");
+const mapsRoot = "/api/assets/maps/";
+
+async function loadMap(map: string): Promise<LoadedMap> {
+  const [rawMap, rawMapLogic] = await Promise.all([
+    fetchJson<RawMap>(`${mapsRoot}${map}.json`),
+    fetchJson<RawMapLogicData>(`${mapsRoot}${map}.logic.json`)
+  ]);
   const logicGridSpec = deriveLogicGridSpec(rawMapLogic, rawMap.width, rawMap.height, rawMap.tileSize);
   const collisionTileKeys = parseLogicTileKeySet(rawMapLogic.collisionTiles, logicGridSpec, rawMap.width, rawMap.height);
   const occlusionRects = parseLogicOcclusionRects(rawMapLogic, logicGridSpec, rawMap.width, rawMap.height, rawMap.tileSize);
   const flameClusters = parseLogicFlameClusters(rawMapLogic, logicGridSpec, rawMap.width, rawMap.height, rawMap.tileSize);
-  const backgroundImageUrl =
-    typeof rawMapLogic.backgroundImage === "string" && rawMapLogic.backgroundImage.trim().length > 0
-      ? rawMapLogic.backgroundImage.trim()
-      : undefined;
-
-  if (!backgroundImageUrl) {
-    throw new Error("Map logic must define a non-empty backgroundImage.");
+  const backgroundPath = mapBackgroundPath(rawMapLogic.backgroundImage);
+  if (!backgroundPath) {
+    throw new Error("Map logic must define a backgroundImage inside the maps folder.");
   }
 
   return {
@@ -112,7 +116,7 @@ async function loadOutpostMap(): Promise<LoadedOutpostMap> {
     width: rawMap.width,
     height: rawMap.height,
     tileSize: rawMap.tileSize,
-    backgroundImageUrl,
+    backgroundImageUrl: mapsRoot + backgroundPath.split("/").map(encodeURIComponent).join("/"),
     collisionTileKeys,
     occlusionRects,
     flameClusters
@@ -197,7 +201,7 @@ function parseLogicOcclusionRects(
   mapWidth: number,
   mapHeight: number,
   tileSize: number
-): LoadedOutpostMap["occlusionRects"] {
+): LoadedMap["occlusionRects"] {
   const softRects = parseLogicOcclusionRectsForMode(
     rawMapLogic,
     logicGrid,
@@ -231,12 +235,12 @@ function parseLogicOcclusionRectsForMode(
   rawOcclusionCellsInput: unknown,
   rawOcclusionTilesInput: unknown,
   mode: "soft" | "hard"
-): LoadedOutpostMap["occlusionRects"] {
+): LoadedMap["occlusionRects"] {
   const mapWorldWidth = mapWidth * tileSize;
   const mapWorldHeight = mapHeight * tileSize;
   const logicWorldWidth = Math.max(1, logicGrid.worldWidth);
   const logicWorldHeight = Math.max(1, logicGrid.worldHeight);
-  const rects: LoadedOutpostMap["occlusionRects"] = [];
+  const rects: LoadedMap["occlusionRects"] = [];
   const rectKeys = new Set<string>();
 
   const mapLogicRectToWorld = (x: number, y: number, width: number, height: number) => {

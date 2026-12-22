@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type MouseEvent, type PointerEvent, type SetStateAction, type WheelEvent } from "react";
 import type { Worker, WorkerPosition } from "../../../shared/types";
-import type { LoadedOutpostMap } from "../tileMapLoader";
+import type { LoadedMap } from "../tileMapLoader";
 import type { CharacterSpriteSet } from "../../sprites/spriteLoader";
 import type { ViewportState } from "../viewportMath";
 import { screenToWorld } from "../viewportMath";
@@ -35,7 +35,7 @@ interface UseMapInteractionInput {
   simulation: MovementSimulation;
   workers: Worker[];
   viewport: ViewportState;
-  mapData: LoadedOutpostMap | undefined;
+  mapData: LoadedMap | undefined;
   blockedTileKeys: Set<string>;
   spriteLibrary: Partial<Record<string, CharacterSpriteSet>>;
   selectedWorkerId: string | undefined;

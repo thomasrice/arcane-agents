@@ -20,6 +20,7 @@ function createConfig(): ResolvedConfig {
     avatars: {
       disabled: []
     },
+    map: "outpost",
     audio: {
       enableSound: true
     },

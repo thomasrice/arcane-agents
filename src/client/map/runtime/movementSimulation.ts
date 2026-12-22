@@ -1,5 +1,5 @@
 import type { Worker, WorkerPosition } from "../../../shared/types";
-import type { LoadedOutpostMap } from "../tileMapLoader";
+import type { LoadedMap } from "../tileMapLoader";
 import {
   clampWorldPosition,
   createCardinalWaypoints,
@@ -50,7 +50,7 @@ export interface PositionCommit {
 
 export interface MovementTickInputs {
   workers: Worker[];
-  mapData: LoadedOutpostMap | undefined;
+  mapData: LoadedMap | undefined;
   /**
    * Workers that must not initiate wander and whose active wander order is
    * cancelled this tick. MapCanvas passes the single primary selection here, which
@@ -137,7 +137,7 @@ export class MovementSimulation {
     workerIds: Iterable<string>,
     deltaX: number,
     deltaY: number,
-    inputs: { workers: Worker[]; mapData: LoadedOutpostMap | undefined; nowMs: number }
+    inputs: { workers: Worker[]; mapData: LoadedMap | undefined; nowMs: number }
   ): string[] {
     const { workers, mapData, nowMs } = inputs;
     const workersById = new Map(workers.map((worker) => [worker.id, worker]));
@@ -271,7 +271,7 @@ export class MovementSimulation {
   private planWander(
     workers: Worker[],
     wanderSuppressedWorkerIds: ReadonlySet<string>,
-    mapData: LoadedOutpostMap | undefined,
+    mapData: LoadedMap | undefined,
     tileSize: number,
     nowMs: number
   ): void {
@@ -320,7 +320,7 @@ export class MovementSimulation {
   private advanceOrders(
     workersById: Map<string, Worker>,
     positions: Record<string, WorkerPosition>,
-    mapData: LoadedOutpostMap | undefined,
+    mapData: LoadedMap | undefined,
     nowMs: number,
     commits: PositionCommit[]
   ): void {
@@ -429,7 +429,7 @@ export class MovementSimulation {
   private rescueAndSettle(
     workers: Worker[],
     positions: Record<string, WorkerPosition>,
-    mapData: LoadedOutpostMap | undefined,
+    mapData: LoadedMap | undefined,
     commits: PositionCommit[]
   ): void {
     for (const worker of workers) {

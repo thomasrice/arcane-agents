@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { resolveAppPath } from "../utils/appRoot";
+import { findAvatarFolder } from "./avatarCatalog";
 
 export type SpriteDirection = "south" | "east" | "north" | "west";
 
@@ -33,7 +34,7 @@ export function getCharacterManifest(characterType: string): CharacterSpriteMani
     return cached;
   }
 
-  const manifest = readCharacterManifest(characterType);
+  const manifest = readCharacterManifest(characterType, findAvatarFolder(characterType));
   manifestCache.set(characterType, manifest);
   return manifest;
 }

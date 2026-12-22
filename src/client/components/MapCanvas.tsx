@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import type { Worker, WorkerPosition } from "../../shared/types";
 import { useAppStore } from "../state/appStore";
 import { maskPrivateText, privateCharacterName } from "../app/privacy";
-import { useOutpostMap } from "../map/tileMapLoader";
+import { useMapData } from "../map/tileMapLoader";
 import { useCharacterSpriteLibrary, type SpriteDirection } from "../sprites/spriteLoader";
 import { WorkerVisualStateTracker } from "../map/workerVisualState";
 import { MovementSimulation } from "../map/runtime/movementSimulation";
@@ -81,7 +81,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   );
   const visualStateTracker = useMemo(() => new WorkerVisualStateTracker(), []);
 
-  const { mapData, errorText: mapErrorText } = useOutpostMap();
+  const { mapData, errorText: mapErrorText } = useMapData(useAppStore((state) => state.config?.map));
   const spriteTypes = useMemo(() => Array.from(new Set(workers.map((worker) => worker.avatarType))), [workers]);
   const spriteLibrary = useCharacterSpriteLibrary(spriteTypes);
   const blockedTileKeys = useMemo(() => mapData?.collisionTileKeys ?? new Set<string>(), [mapData]);

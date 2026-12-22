@@ -1,5 +1,5 @@
 import type { AvatarType, ProjectConfig, RuntimeConfig } from "../../../shared/types";
-import type { OutpostSpawnArea } from "../../../shared/mapSpec";
+import type { MapSpawnArea } from "../../../shared/mapSpec";
 
 export interface SpawnPlan {
   projectId: string;
@@ -12,13 +12,13 @@ export interface SpawnPlan {
 }
 
 /**
- * Normalised view of the outpost map used by the spawn planner. Derived from
- * {@link RawOutpostMap} by `loadOutpostSpawnSpec`, which leaves `width`/`height`
+ * Normalised view of the map used by the spawn planner. Derived from
+ * {@link RawMap} by `loadMapSpec`, which leaves `width`/`height`
  * undefined when the file omits or malforms them.
  */
-export interface OutpostMapSpec {
+export interface MapSpec {
   width?: number;
   height?: number;
   tileSize: number;
-  spawnArea?: OutpostSpawnArea;
+  spawnArea?: MapSpawnArea;
 }

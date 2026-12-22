@@ -1,13 +1,19 @@
 import fs from "node:fs";
 import path from "node:path";
-import { resolveAppPath } from "../utils/appRoot";
+import { assetFolders } from "./assetPaths";
+import { findAvatarFolder } from "./avatarCatalog";
 
 const voiceLineExtension = ".mp3";
 
-export function listAvatarVoiceLineFiles(
-  avatarType: string,
-  assetsRoot = resolveAppPath("assets", "characters")
-): string[] {
+/** A complete user avatar brings its own clips. Any other user folder adds clips to the bundled avatar. */
+export function listAvatarVoiceLineFiles(avatarType: string): string[] {
+  const [userFolder, bundledFolder] = assetFolders("characters");
+  const folders = findAvatarFolder(avatarType) === userFolder ? [userFolder] : [userFolder, bundledFolder];
+  const files = folders.flatMap((charactersDir) => listVoiceLineFilesIn(charactersDir, avatarType));
+  return [...new Set(files)].sort((a, b) => a.localeCompare(b));
+}
+
+function listVoiceLineFilesIn(assetsRoot: string, avatarType: string): string[] {
   const voiceLinesDir = resolveVoiceLinesDir(assetsRoot, avatarType);
   if (!voiceLinesDir) {
     return [];
@@ -24,8 +30,7 @@ export function listAvatarVoiceLineFiles(
     .filter((entry) => entry.isFile())
     .map((entry) => entry.name.trim())
     .filter((name) => name.length > 0)
-    .filter((name) => name.toLowerCase().endsWith(voiceLineExtension))
-    .sort((a, b) => a.localeCompare(b));
+    .filter((name) => name.toLowerCase().endsWith(voiceLineExtension));
 }
 
 function resolveVoiceLinesDir(assetsRoot: string, avatarType: string): string | null {

@@ -123,7 +123,7 @@ Creates a Character on the running Arcane Agents server and prints a link to it.
 
 Options:
   --name <name>          Display name for the Character.
-  --avatar <avatar>      Avatar to use (a folder name in assets/characters).
+  --avatar <avatar>      Avatar to use (a folder name in the characters assets).
   --prompt <text>        Initial prompt, passed to the runtime as its final argument.
   --prompt-file <path>   Read the initial prompt from a file ('-' for stdin).
   --json                 Print the created Character as JSON, with its link.

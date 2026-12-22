@@ -30,6 +30,9 @@ const activityToolSchema = z.enum([
 
 const agentRuntimeSchema = z.enum(agentRuntimeIds);
 
+// The name becomes part of a file path and a URL.
+const mapSchema = z.string().regex(/^[\w-]+$/, "Use the map's file name without .json, for example 'outpost'.");
+
 const promptSignatureSchema = z
   .object({
     id: z.string().trim().min(1),
@@ -238,6 +241,7 @@ export const partialConfigSchema = z
       extraInteractiveCommands: z.array(z.string().min(1)).optional(),
       extraPromptSignatures: promptSignaturesSchema.optional()
     }).optional(),
+    map: mapSchema.optional(),
     audio: audioSchema.partial().optional(),
     backend: z
       .object({
@@ -262,6 +266,7 @@ export const resolvedConfigSchema = z.object({
   keybindings: keybindingsSchema,
   avatars: avatarsSchema,
   status: statusSchema,
+  map: mapSchema,
   audio: audioSchema,
   backend: backendSchema,
   server: serverSchema
@@ -297,6 +302,7 @@ export function createDefaultConfig(): ResolvedConfig {
     avatars: {
       disabled: []
     },
+    map: "outpost",
     status: {
       interactiveCommands: defaultInteractiveCommands,
       promptSignatures: [],

@@ -4,6 +4,7 @@ import express from "express";
 import { notFoundError } from "../http/appError";
 import { handleRequestError } from "../http/errorResponse";
 import { requestGuardMiddleware, type RequestGuard } from "../http/requestGuard";
+import { serveUserAssets } from "../http/userAssets";
 import { registerWhisperRoutes } from "../http/routes/whisperRoutes";
 import { registerApiRoutes } from "../http/routes/registerApiRoutes";
 import { resolveAppPath } from "../utils/appRoot";
@@ -17,10 +18,7 @@ export function createHttpApp(context: ServerContext, guard: RequestGuard): expr
 
   registerWhisperRoutes(app, context.workers.mailbox, context.whispers);
 
-  const assetsDir = resolveAppPath("assets");
-  if (fs.existsSync(assetsDir)) {
-    app.use("/api/assets", express.static(assetsDir));
-  }
+  app.use("/api/assets", serveUserAssets(), express.static(resolveAppPath("assets")));
 
   registerApiRoutes(app, {
     orchestrator: context.orchestrator,

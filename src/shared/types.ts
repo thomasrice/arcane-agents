@@ -99,6 +99,8 @@ export interface ResolvedConfig {
   avatars: {
     disabled: AvatarType[];
   };
+  /** Which map to show: the name of `assets/maps/<map>.json`. */
+  map: string;
   audio: {
     enableSound: boolean;
   };

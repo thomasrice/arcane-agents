@@ -36,7 +36,7 @@ export function useCharacterSpriteLibrary(characterTypes: string[]): Partial<Rec
       Array.from(
         new Set(
           characterTypes
-            .map((type) => type.trim().toLowerCase())
+            .map((type) => type.trim())
             .filter((type) => type.length > 0)
         )
       ).sort(),

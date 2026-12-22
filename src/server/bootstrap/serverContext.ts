@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import type { ResolvedConfig } from "../../shared/types";
+import { describeMapProblem } from "../assets/mapCatalog";
+import { createDefaultConfig } from "../config/schema";
 import { DiscoveryService } from "../config/discovery";
 import { applySessionOverrides, getArcaneAgentsPaths, loadResolvedConfig } from "../config/loadConfig";
 import { OrchestratorService } from "../orchestrator/orchestratorService";
@@ -31,6 +33,11 @@ export async function createServerContext(sessionName?: string): Promise<ServerC
   fs.mkdirSync(paths.cacheDir, { recursive: true });
 
   const baseConfig = applySessionOverrides(loadResolvedConfig(paths), sessionName);
+  const mapProblem = describeMapProblem(baseConfig.map);
+  if (mapProblem) {
+    console.warn(`[arcane-agents] cannot show map '${baseConfig.map}': ${mapProblem}. Showing the default map.`);
+    baseConfig.map = createDefaultConfig().map;
+  }
 
   const discoveryService = new DiscoveryService();
   const initialDiscovery = await discoveryService.discover(baseConfig);
@@ -51,6 +58,7 @@ export async function createServerContext(sessionName?: string): Promise<ServerC
   // waiting for the next status poll to surface them. The client's ws handler
   // treats worker-created/worker-updated identically (both upsert), so
   // worker-created is the correct shape for a first-time appearance.
+  orchestrator.keepWorkersOnMap();
   const reconciliation = await orchestrator.reconcileWithTmux();
   for (const worker of reconciliation.adoptedWorkers) {
     hub.broadcast({

@@ -1,4 +1,4 @@
-import type { LoadedOutpostMap } from "./tileMapLoader";
+import type { LoadedMap } from "./tileMapLoader";
 
 export interface ViewportState {
   scale: number;
@@ -149,7 +149,7 @@ export function panViewportToKeepWorldPointInside(
 export function constrainViewportToContainMap(
   viewport: ViewportState,
   canvasSize: { width: number; height: number },
-  mapData: LoadedOutpostMap | undefined,
+  mapData: LoadedMap | undefined,
   maxZoomScale: number
 ): ViewportState {
   if (!mapData) {

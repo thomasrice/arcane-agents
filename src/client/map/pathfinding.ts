@@ -1,5 +1,5 @@
 import type { WorkerPosition } from "../../shared/types";
-import type { LoadedOutpostMap } from "./tileMapLoader";
+import type { LoadedMap } from "./tileMapLoader";
 import { clamp } from "./viewportMath";
 
 interface TileCoord {
@@ -7,7 +7,7 @@ interface TileCoord {
   y: number;
 }
 
-export function clampWorldPosition(position: WorkerPosition, mapData: LoadedOutpostMap | undefined): WorkerPosition {
+export function clampWorldPosition(position: WorkerPosition, mapData: LoadedMap | undefined): WorkerPosition {
   if (!mapData) {
     return position;
   }
@@ -57,7 +57,7 @@ export function createCardinalWaypoints(from: WorkerPosition, to: WorkerPosition
 export function randomWanderTarget(
   anchor: WorkerPosition,
   tileSize: number,
-  mapData: LoadedOutpostMap | undefined,
+  mapData: LoadedMap | undefined,
   rng: () => number = Math.random
 ): WorkerPosition {
   let fallback: WorkerPosition | undefined;
@@ -89,7 +89,7 @@ export function randomWanderTarget(
   return findNearestWalkablePosition(fallback, mapData) ?? anchor;
 }
 
-export function isWorldPositionWalkable(position: WorkerPosition, mapData: LoadedOutpostMap | undefined): boolean {
+export function isWorldPositionWalkable(position: WorkerPosition, mapData: LoadedMap | undefined): boolean {
   if (!mapData) {
     return true;
   }
@@ -111,7 +111,7 @@ export function isWorldPositionWalkable(position: WorkerPosition, mapData: Loade
 
 export function findNearestWalkablePosition(
   target: WorkerPosition,
-  mapData: LoadedOutpostMap | undefined
+  mapData: LoadedMap | undefined
 ): WorkerPosition | undefined {
   if (!mapData) {
     return target;
@@ -144,14 +144,14 @@ export function findNearestWalkablePosition(
   return undefined;
 }
 
-export function worldPositionToTile(position: WorkerPosition, mapData: LoadedOutpostMap): TileCoord {
+export function worldPositionToTile(position: WorkerPosition, mapData: LoadedMap): TileCoord {
   return {
     x: clamp(Math.floor(position.x / mapData.tileSize), 0, mapData.width - 1),
     y: clamp(Math.floor(position.y / mapData.tileSize), 0, mapData.height - 1)
   };
 }
 
-export function isTileWalkable(tileX: number, tileY: number, mapData: LoadedOutpostMap, blockedTileKeys: Set<string>): boolean {
+export function isTileWalkable(tileX: number, tileY: number, mapData: LoadedMap, blockedTileKeys: Set<string>): boolean {
   if (tileX < 0 || tileY < 0 || tileX >= mapData.width || tileY >= mapData.height) {
     return false;
   }
@@ -161,7 +161,7 @@ export function isTileWalkable(tileX: number, tileY: number, mapData: LoadedOutp
 
 export function findNearestWalkableTile(
   origin: TileCoord,
-  mapData: LoadedOutpostMap,
+  mapData: LoadedMap,
   blockedTileKeys: Set<string>
 ): TileCoord | undefined {
   if (isTileWalkable(origin.x, origin.y, mapData, blockedTileKeys)) {
@@ -191,7 +191,7 @@ export function findNearestWalkableTile(
 export function findTilePath(
   start: TileCoord,
   goal: TileCoord,
-  mapData: LoadedOutpostMap,
+  mapData: LoadedMap,
   blockedTileKeys: Set<string>
 ): TileCoord[] | undefined {
   const startKey = tileCoordKey(start.x, start.y);
@@ -261,7 +261,7 @@ export function findTilePath(
   return undefined;
 }
 
-export function tilePathToWaypoints(tilePath: TileCoord[], mapData: LoadedOutpostMap): WorkerPosition[] {
+export function tilePathToWaypoints(tilePath: TileCoord[], mapData: LoadedMap): WorkerPosition[] {
   if (tilePath.length <= 1) {
     return [];
   }
@@ -288,7 +288,7 @@ export function tilePathToWaypoints(tilePath: TileCoord[], mapData: LoadedOutpos
   return waypoints;
 }
 
-function tileToWorldCenter(tile: TileCoord, mapData: LoadedOutpostMap): WorkerPosition {
+function tileToWorldCenter(tile: TileCoord, mapData: LoadedMap): WorkerPosition {
   return {
     x: tile.x * mapData.tileSize + mapData.tileSize / 2,
     y: tile.y * mapData.tileSize + mapData.tileSize / 2
