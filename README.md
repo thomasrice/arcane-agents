@@ -9,7 +9,7 @@ Run Claude Code, Codex, OpenCode, Oh My Pi, Antigravity CLI, shells, and custom 
 <p>
   <a href="https://github.com/thomasrice/arcane-agents/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/thomasrice/arcane-agents/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://www.npmjs.com/package/arcane-agents"><img alt="npm" src="https://img.shields.io/npm/v/arcane-agents.svg"></a>
-  <img alt="Node.js 20+" src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white">
+  <img alt="Node.js 20.19+" src="https://img.shields.io/badge/Node.js-20.19%2B-339933?logo=node.js&logoColor=white">
   <img alt="Linux, macOS, and WSL2" src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20WSL2-6b7280">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
 </p>
@@ -114,7 +114,7 @@ Arcane Agents gives each local agent a place on a shared map and keeps its real 
 
 ### Requirements
 
-- Node.js 20 or newer and npm
+- Node.js 20.19 or newer and npm
 - tmux (3.8 or newer for [direct Whisper delivery](#using-whispers); older versions use the inbox)
 - At least one terminal runtime command, such as `claude`, `codex`, `opencode`, `omp`, `agy`, or `bash`
 - Optional: `git` for project/worktree discovery and a terminal app for the external-terminal button (`xdg-terminal-exec` unless [configured](#external-terminal))

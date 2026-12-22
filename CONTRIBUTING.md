@@ -4,7 +4,9 @@ Bug reports, fixes, and support for more agents are welcome. For a larger change
 
 ## Setting up
 
-You need Node.js 20 or newer and tmux.
+You need tmux and Node.js 20.19 or newer. CI uses Node.js 22.
+
+`npm run dev` stops whatever is using ports 7600 and 7601, including an Arcane you already have running. To leave that one alone, use the separate instance below instead.
 
 ```bash
 git clone https://github.com/thomasrice/arcane-agents.git
@@ -14,7 +16,9 @@ npm run cli -- setup
 npm run dev
 ```
 
-The app runs at [http://127.0.0.1:7600](http://127.0.0.1:7600). If you already use Arcane, stop it first, or run your changes as a separate instance with its own database and tmux socket:
+The app runs at [http://127.0.0.1:7600](http://127.0.0.1:7600).
+
+To run your changes beside an Arcane you already use, build them and start a named session, which has its own database and tmux socket:
 
 ```bash
 npm run build

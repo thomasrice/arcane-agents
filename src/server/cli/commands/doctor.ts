@@ -17,11 +17,11 @@ export async function runDoctor(): Promise<number> {
   const checks: CheckResult[] = [];
 
   const nodeVersion = process.versions.node;
-  const nodeMajor = Number.parseInt(nodeVersion.split(".")[0] ?? "0", 10);
-  if (nodeMajor >= 20) {
+  const [nodeMajor, nodeMinor] = nodeVersion.split(".").map(Number);
+  if (nodeMajor > 20 || (nodeMajor === 20 && nodeMinor >= 19)) {
     checks.push({ status: "ok", label: "Node.js", detail: `v${nodeVersion}` });
   } else {
-    checks.push({ status: "fail", label: "Node.js", detail: `v${nodeVersion} (requires >= 20)` });
+    checks.push({ status: "fail", label: "Node.js", detail: `v${nodeVersion} (requires >= 20.19)` });
   }
 
   const paths = getArcaneAgentsPaths();
