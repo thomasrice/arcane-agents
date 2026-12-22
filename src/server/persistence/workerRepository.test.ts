@@ -4,32 +4,33 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Worker } from "../../shared/types";
+import { openDatabase } from "./database";
 import { WorkerRepository } from "./workerRepository";
 
 let tmpDir: string;
 let dbPath: string;
-const openRepositories: WorkerRepository[] = [];
+const openDatabases: Database.Database[] = [];
 
 beforeEach(() => {
   tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "arcane-agents-repo-"));
   dbPath = path.join(tmpDir, "state", "workers.db");
 });
 
-afterEach(() => {
-  for (const repo of openRepositories.splice(0)) {
-    try {
-      repo.close();
-    } catch {
-      // already closed
-    }
+function closeDatabases(): void {
+  for (const db of openDatabases.splice(0)) {
+    db.close();
   }
+}
+
+afterEach(() => {
+  closeDatabases();
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 
 function openRepo(): WorkerRepository {
-  const repo = new WorkerRepository(dbPath);
-  openRepositories.push(repo);
-  return repo;
+  const db = openDatabase(dbPath);
+  openDatabases.push(db);
+  return new WorkerRepository(db);
 }
 
 /**
@@ -462,10 +463,9 @@ describe("WorkerRepository legacy-schema migration", () => {
 
   it("is idempotent: reopening an already-migrated DB does not throw", () => {
     createLegacyDatabase();
-    openRepo().close();
+    openRepo();
+    closeDatabases();
 
-    // Second construction re-runs ensureColumn against columns that now exist;
-    // the ADD COLUMN failures must be swallowed.
     expect(() => openRepo()).not.toThrow();
     expect(openRepo().getWorker("wkr-legacy")?.movementMode).toBe("hold");
   });
@@ -477,8 +477,7 @@ describe("WorkerRepository legacy-schema migration", () => {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
     const seed = openRepo();
     seed.saveWorker(makeWorker({ id: "wkr-odd", movementMode: "wander" }));
-    seed.close();
-    openRepositories.length = 0;
+    closeDatabases();
 
     const raw = new Database(dbPath);
     raw.prepare("UPDATE workers SET movement_mode = ? WHERE id = ?").run("patrol", "wkr-odd");

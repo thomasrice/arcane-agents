@@ -28,41 +28,6 @@ function fromRow(row: MessageRow): Whisper {
 export class Mailbox {
   constructor(private readonly db: Database.Database) {}
 
-  initialise(): void {
-    this.db.exec(`
-      CREATE TABLE IF NOT EXISTS whispers (
-        id INTEGER PRIMARY KEY,
-        thread_id INTEGER REFERENCES whispers(id),
-        reply_to INTEGER REFERENCES whispers(id),
-        sender_id TEXT NOT NULL,
-        sender_name TEXT NOT NULL,
-        recipient_id TEXT NOT NULL,
-        recipient_name TEXT NOT NULL,
-        via_operator INTEGER NOT NULL,
-        body TEXT NOT NULL,
-        sent_at TEXT NOT NULL,
-        read_at TEXT,
-        notified_at TEXT,
-        delivered_at TEXT,
-        CHECK (sender_id <> recipient_id)
-      );
-      CREATE INDEX IF NOT EXISTS whispers_sent ON whispers(sender_id, id);
-      CREATE INDEX IF NOT EXISTS whispers_received ON whispers(recipient_id, id);
-      CREATE TABLE IF NOT EXISTS whisper_inbox_only (
-        worker_id TEXT PRIMARY KEY REFERENCES workers(id) ON DELETE CASCADE
-      );
-    `);
-    // Pre-delivery mailboxes used read_at only for explicit inbox reads.
-    this.db.transaction(() => {
-      if (!this.exists()) this.db.exec("ALTER TABLE whispers ADD COLUMN delivered_at TEXT");
-      this.db.exec(`CREATE INDEX IF NOT EXISTS whispers_pending ON whispers(recipient_id, id) WHERE ${pending}`);
-    }).immediate();
-  }
-
-  exists(): boolean {
-    return Boolean(this.db.prepare("SELECT 1 FROM pragma_table_info('whispers') WHERE name = 'delivered_at'").get());
-  }
-
   participants(): Participant[] {
     return this.db.prepare<[], Participant>(`
       SELECT id, name, display_name AS displayName, tmux_pane AS pane FROM workers

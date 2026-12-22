@@ -1,12 +1,11 @@
 import type http from "node:http";
 import { describe, expect, it, vi } from "vitest";
-import type { WorkerRepository } from "../persistence/workerRepository";
 import type { StatusMonitor } from "../status/statusMonitor";
 import { createShutdownHandler } from "./shutdown";
 import type { WsServers } from "./websocketUpgrade";
 
 describe("createShutdownHandler", () => {
-  it("stops monitor, closes server, closes workers, then exits", async () => {
+  it("stops monitor, closes server, closes the database, then exits", async () => {
     const statusMonitor = {
       stop: vi.fn()
     } as unknown as StatusMonitor;
@@ -15,15 +14,15 @@ describe("createShutdownHandler", () => {
         callback();
       })
     } as unknown as http.Server;
-    const workers = {
+    const db = {
       close: vi.fn()
-    } as unknown as WorkerRepository;
+    };
     const exit = vi.fn();
 
     const shutdown = createShutdownHandler({
       statusMonitor,
       server,
-      workers,
+      db,
       timeoutMs: 250,
       exit
     });
@@ -32,16 +31,16 @@ describe("createShutdownHandler", () => {
 
     expect((statusMonitor.stop as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalledTimes(1);
     expect((server.close as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalledTimes(1);
-    expect((workers.close as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalledTimes(1);
+    expect((db.close as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalledTimes(1);
     expect(exit).toHaveBeenCalledWith(0);
 
     const stopOrder = (statusMonitor.stop as unknown as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0] ?? 0;
     const closeOrder = (server.close as unknown as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0] ?? 0;
-    const workersOrder = (workers.close as unknown as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0] ?? 0;
+    const dbOrder = (db.close as unknown as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0] ?? 0;
     const exitOrder = (exit as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0] ?? 0;
     expect(stopOrder).toBeLessThan(closeOrder);
-    expect(closeOrder).toBeLessThan(workersOrder);
-    expect(workersOrder).toBeLessThan(exitOrder);
+    expect(closeOrder).toBeLessThan(dbOrder);
+    expect(dbOrder).toBeLessThan(exitOrder);
   });
 
   it("runs shutdown cleanup only once for duplicate invocations", async () => {
@@ -53,15 +52,15 @@ describe("createShutdownHandler", () => {
         callback();
       })
     } as unknown as http.Server;
-    const workers = {
+    const db = {
       close: vi.fn()
-    } as unknown as WorkerRepository;
+    };
     const exit = vi.fn();
 
     const shutdown = createShutdownHandler({
       statusMonitor,
       server,
-      workers,
+      db,
       timeoutMs: 250,
       exit
     });
@@ -70,7 +69,7 @@ describe("createShutdownHandler", () => {
 
     expect((statusMonitor.stop as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalledTimes(1);
     expect((server.close as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalledTimes(1);
-    expect((workers.close as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalledTimes(1);
+    expect((db.close as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalledTimes(1);
     expect(exit).toHaveBeenCalledTimes(1);
   });
 
@@ -83,9 +82,9 @@ describe("createShutdownHandler", () => {
         callback();
       })
     } as unknown as http.Server;
-    const workers = {
+    const db = {
       close: vi.fn()
-    } as unknown as WorkerRepository;
+    };
     const exit = vi.fn();
 
     const terminateRealtimeClient = vi.fn();
@@ -106,7 +105,7 @@ describe("createShutdownHandler", () => {
     const shutdown = createShutdownHandler({
       statusMonitor,
       server,
-      workers,
+      db,
       wsServers: {
         realtimeWss,
         terminalWss
@@ -140,15 +139,15 @@ describe("createShutdownHandler", () => {
         // Never calls back.
       })
     } as unknown as http.Server;
-    const workers = {
+    const db = {
       close: vi.fn()
-    } as unknown as WorkerRepository;
+    };
     const exit = vi.fn();
 
     const shutdown = createShutdownHandler({
       statusMonitor,
       server,
-      workers,
+      db,
       timeoutMs: 50,
       exit
     });
@@ -158,7 +157,7 @@ describe("createShutdownHandler", () => {
     await pending;
 
     expect(exit).toHaveBeenCalledWith(1);
-    expect((workers.close as unknown as ReturnType<typeof vi.fn>)).not.toHaveBeenCalled();
+    expect((db.close as unknown as ReturnType<typeof vi.fn>)).not.toHaveBeenCalled();
 
     vi.useRealTimers();
   });

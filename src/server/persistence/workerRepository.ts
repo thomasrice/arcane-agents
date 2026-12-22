@@ -1,7 +1,4 @@
-import fs from "node:fs";
-import path from "node:path";
-import Database from "better-sqlite3";
-import { Mailbox } from "../whispers/mailbox";
+import type Database from "better-sqlite3";
 import type { MovementMode, Worker, WorkerPosition, WorkerStatus } from "../../shared/types";
 
 interface WorkerStatusUpdate {
@@ -39,17 +36,7 @@ interface WorkerRow {
 }
 
 export class WorkerRepository {
-  private readonly db: Database.Database;
-  readonly mailbox: Mailbox;
-
-  constructor(dbPath: string) {
-    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-    this.db = new Database(dbPath);
-    this.db.pragma("journal_mode = WAL");
-    this.init();
-    this.mailbox = new Mailbox(this.db);
-    this.mailbox.initialise();
-  }
+  constructor(private readonly db: Database.Database) {}
 
   listWorkers(): Worker[] {
     const rows = this.db
@@ -200,50 +187,6 @@ export class WorkerRepository {
     return result.changes > 0;
   }
 
-  close(): void {
-    this.db.close();
-  }
-
-  private init(): void {
-    this.db.exec(`
-      CREATE TABLE IF NOT EXISTS workers (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        display_name TEXT,
-        project_id TEXT NOT NULL,
-        project_path TEXT NOT NULL,
-        runtime_id TEXT NOT NULL,
-        runtime_label TEXT NOT NULL,
-        command_json TEXT NOT NULL,
-        status TEXT NOT NULL,
-        activity_text TEXT,
-        activity_tool TEXT,
-        activity_path TEXT,
-        avatar_type TEXT NOT NULL,
-        movement_mode TEXT,
-        silenced INTEGER NOT NULL DEFAULT 0,
-        position_x REAL NOT NULL,
-        position_y REAL NOT NULL,
-        tmux_session TEXT NOT NULL,
-        tmux_window TEXT NOT NULL,
-        tmux_pane TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      );
-
-      CREATE INDEX IF NOT EXISTS idx_workers_status ON workers(status);
-      CREATE INDEX IF NOT EXISTS idx_workers_tmux ON workers(tmux_session, tmux_window);
-    `);
-
-    this.ensureColumn("workers", "activity_tool", "TEXT");
-    this.ensureColumn("workers", "activity_path", "TEXT");
-    this.ensureColumn("workers", "display_name", "TEXT");
-    this.ensureColumn("workers", "movement_mode", "TEXT");
-    this.ensureColumn("workers", "silenced", "INTEGER NOT NULL DEFAULT 0");
-    this.ensureColumn("workers", "completed_at", "TEXT");
-    this.ensureColumn("workers", "completion_reviewed_at", "TEXT");
-  }
-
   private fromRow(row: WorkerRow): Worker {
     return {
       id: row.id,
@@ -304,13 +247,5 @@ export class WorkerRepository {
       created_at: worker.createdAt,
       updated_at: worker.updatedAt
     };
-  }
-
-  private ensureColumn(tableName: string, columnName: string, type: string): void {
-    try {
-      this.db.exec(`ALTER TABLE ${tableName} ADD COLUMN ${columnName} ${type}`);
-    } catch {
-      // column already exists
-    }
   }
 }

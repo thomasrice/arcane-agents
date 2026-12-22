@@ -3,10 +3,8 @@ import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import type { ResolvedConfig, TmuxRef } from "../../shared/types";
 import { conflictError } from "../http/appError";
-import type { Whisper } from "../../shared/whispers";
 import { detectClipboardCopyCommand } from "../platform/clipboard";
 import { findExecutable, shellQuote } from "../platform/shell";
-import { wakeForWhispers } from "./whisperWake";
 
 const execFileAsync = promisify(execFile);
 
@@ -60,7 +58,7 @@ export class TmuxAdapter {
     const env = ["-e", `ARCANE_AGENTS_WORKER_ID=${input.workerId}`, "-e", `ARCANE_AGENTS_SESSION=${this.arcaneSession}`];
 
     if (await this.hasManagedSession()) {
-      await this.runTmux([
+      await this.run([
         "new-window",
         "-d",
         "-t",
@@ -74,7 +72,7 @@ export class TmuxAdapter {
       ]);
     } else {
       this.managedDefaultsConfigured = false;
-      await this.runTmux([
+      await this.run([
         "new-session",
         "-d",
         "-s",
@@ -100,9 +98,9 @@ export class TmuxAdapter {
     });
 
     const [,, paneOutput] = await Promise.all([
-      this.runTmux(["set-option", "-w", "-t", target, "automatic-rename", "off"]),
-      this.runTmux(["set-option", "-w", "-t", target, "allow-rename", "off"]),
-      this.runTmux(["list-panes", "-t", target, "-F", "#{pane_id}"])
+      this.run(["set-option", "-w", "-t", target, "automatic-rename", "off"]),
+      this.run(["set-option", "-w", "-t", target, "allow-rename", "off"]),
+      this.run(["list-panes", "-t", target, "-F", "#{pane_id}"])
     ]);
     const pane = firstLine(paneOutput);
     if (!pane) {
@@ -131,7 +129,7 @@ export class TmuxAdapter {
 
     const copyCommand = await detectClipboardCopyCommand();
     for (const command of buildFriendlyTmuxDefaults({ copyCommand })) {
-      await this.runTmux(command).catch(() => undefined);
+      await this.run(command).catch(() => undefined);
     }
 
     this.managedDefaultsConfigured = true;
@@ -139,7 +137,7 @@ export class TmuxAdapter {
 
   async windowExists(ref: TmuxRef): Promise<boolean> {
     try {
-      await this.runTmux(["has-session", "-t", this.target(ref)]);
+      await this.run(["has-session", "-t", this.target(ref)]);
       return true;
     } catch {
       return false;
@@ -147,7 +145,7 @@ export class TmuxAdapter {
   }
 
   async listCodexPanes(): Promise<string> {
-    return this.runTmux([
+    return this.run([
       "list-panes", "-s", "-t", this.config.sessionName,
       "-F", "#{pane_id}\t#{@arcane_agents_worker_id}\t#{pane_pid}\t#{pane_title}",
       "-f", "#{&&:#{==:#{pane_current_command},codex},#{@arcane_agents_managed}}"
@@ -159,7 +157,7 @@ export class TmuxAdapter {
       return [];
     }
 
-    const output = await this.runTmux([
+    const output = await this.run([
       "list-panes",
       "-a",
       "-F",
@@ -239,38 +237,34 @@ export class TmuxAdapter {
     if (normalizedText.length > 0) {
       const isMultiline = normalizedText.includes("\n");
       if (isMultiline) {
-        await this.runTmux(["send-keys", "-t", target, "-l", "\x1b[200~"]);
-        await this.runTmux(["send-keys", "-t", target, "-l", normalizedText]);
-        await this.runTmux(["send-keys", "-t", target, "-l", "\x1b[201~"]);
+        await this.run(["send-keys", "-t", target, "-l", "\x1b[200~"]);
+        await this.run(["send-keys", "-t", target, "-l", normalizedText]);
+        await this.run(["send-keys", "-t", target, "-l", "\x1b[201~"]);
       } else {
-        await this.runTmux(["send-keys", "-t", target, "-l", normalizedText]);
+        await this.run(["send-keys", "-t", target, "-l", normalizedText]);
       }
     }
 
     if (options?.submit ?? true) {
-      await this.runTmux(["send-keys", "-t", target, "Enter"]);
+      await this.run(["send-keys", "-t", target, "Enter"]);
     }
   }
 
-  async wakeForWhispers(pane: string, message: Whisper, runtime: "claude" | "codex", stillPending: () => boolean): Promise<boolean> {
-    return wakeForWhispers((args, input) => this.runTmux(args, input), pane, message, runtime, stillPending);
-  }
-
   async capturePane(ref: TmuxRef, lines = 30): Promise<string> {
-    return this.runTmux(["capture-pane", "-t", this.target(ref), "-p", "-S", `-${Math.max(1, lines)}`]);
+    return this.run(["capture-pane", "-t", this.target(ref), "-p", "-S", `-${Math.max(1, lines)}`]);
   }
 
   /** Screen plus scrollback as readable text: wrapped lines are joined (-J). */
   async capturePaneText(ref: TmuxRef, lines: number): Promise<string> {
-    return this.runTmux(["capture-pane", "-t", this.target(ref), "-p", "-J", "-S", `-${Math.max(1, lines)}`]);
+    return this.run(["capture-pane", "-t", this.target(ref), "-p", "-J", "-S", `-${Math.max(1, lines)}`]);
   }
 
   async captureVisiblePane(ref: TmuxRef): Promise<string> {
-    return this.runTmux(["capture-pane", "-t", this.target(ref), "-p"]);
+    return this.run(["capture-pane", "-t", this.target(ref), "-p"]);
   }
 
   async getPaneState(ref: TmuxRef): Promise<PaneState> {
-    const output = await this.runTmux([
+    const output = await this.run([
       "list-panes",
       "-t",
       this.target(ref),
@@ -290,7 +284,7 @@ export class TmuxAdapter {
 
   async hasManagedSession(): Promise<boolean> {
     try {
-      await this.runTmux(["has-session", "-t", this.config.sessionName]);
+      await this.run(["has-session", "-t", this.config.sessionName]);
       return true;
     } catch {
       return false;
@@ -301,7 +295,8 @@ export class TmuxAdapter {
     return `${ref.session}:${ref.window}`;
   }
 
-  private async runTmux(args: string[], input?: string): Promise<string> {
+  /** Runs one tmux command on Arcane's socket and returns its trimmed output. */
+  async run(args: string[], input?: string): Promise<string> {
     const result = execFileAsync("tmux", buildTmuxArgs(args, this.config), {
       maxBuffer: 1024 * 1024
     });
@@ -315,7 +310,7 @@ export class TmuxAdapter {
 
   private async setWindowMetadata(target: string, metadata: Record<string, string>): Promise<void> {
     await Promise.all(
-      Object.entries(metadata).map(([key, value]) => this.runTmux(["set-option", "-w", "-t", target, key, value]))
+      Object.entries(metadata).map(([key, value]) => this.run(["set-option", "-w", "-t", target, key, value]))
     );
   }
 
@@ -326,10 +321,10 @@ export class TmuxAdapter {
       return;
     }
 
-    await this.runTmux(["send-keys", "-t", target, "C-c"]).catch(() => undefined);
+    await this.run(["send-keys", "-t", target, "C-c"]).catch(() => undefined);
     await delay(220);
 
-    await this.runTmux(["kill-window", "-t", target]).catch(() => undefined);
+    await this.run(["kill-window", "-t", target]).catch(() => undefined);
   }
 }
 

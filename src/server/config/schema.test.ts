@@ -17,8 +17,7 @@ describe("keybinding config", () => {
       configPath: path.join(configDir, "config.yaml"),
       localOverridePath: path.join(configDir, "config.local.yaml"),
       stateDir: path.join(configDir, "state"),
-      dbPath: path.join(configDir, "state", "arcane-agents.db"),
-      cacheDir: path.join(configDir, "cache")
+      dbPath: path.join(configDir, "state", "arcane-agents.db")
     };
 
     try {
@@ -52,8 +51,7 @@ describe("custom status rule config", () => {
       configPath: path.join(configDir, "config.yaml"),
       localOverridePath: path.join(configDir, "config.local.yaml"),
       stateDir: path.join(configDir, "state"),
-      dbPath: path.join(configDir, "state", "arcane-agents.db"),
-      cacheDir: path.join(configDir, "cache")
+      dbPath: path.join(configDir, "state", "arcane-agents.db")
     };
 
     try {
@@ -151,8 +149,7 @@ describe("prompt signature config", () => {
       configPath: path.join(configDir, "config.yaml"),
       localOverridePath: path.join(configDir, "config.local.yaml"),
       stateDir: path.join(configDir, "state"),
-      dbPath: path.join(configDir, "state", "arcane-agents.db"),
-      cacheDir: path.join(configDir, "cache")
+      dbPath: path.join(configDir, "state", "arcane-agents.db")
     };
 
     try {

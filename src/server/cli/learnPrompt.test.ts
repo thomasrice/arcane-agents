@@ -44,8 +44,7 @@ function dependencies(writes: { count: number }, confirmed = true, pane = safePa
       configPath: "/config/config.yaml",
       localOverridePath: "/config/config.local.yaml",
       stateDir: "/state",
-      dbPath: "/state/arcane-agents.db",
-      cacheDir: "/cache"
+      dbPath: "/state/arcane-agents.db"
     }),
     loadConfig: () => config,
     applyOverrides: (value: typeof config) => value,

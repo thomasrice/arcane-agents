@@ -1,12 +1,12 @@
 import type http from "node:http";
-import { WorkerRepository } from "../persistence/workerRepository";
+import type Database from "better-sqlite3";
 import { StatusMonitor } from "../status/statusMonitor";
 import type { WsServers } from "./websocketUpgrade";
 
 interface RegisterShutdownHandlersInput {
   statusMonitor: StatusMonitor;
   server: http.Server;
-  workers: WorkerRepository;
+  db: Pick<Database.Database, "close">;
   wsServers?: WsServers;
   timeoutMs?: number;
   exit?: (code: number) => void;
@@ -15,7 +15,7 @@ interface RegisterShutdownHandlersInput {
 export function registerShutdownHandlers({
   statusMonitor,
   server,
-  workers,
+  db,
   wsServers,
   timeoutMs,
   exit
@@ -23,7 +23,7 @@ export function registerShutdownHandlers({
   const shutdown = createShutdownHandler({
     statusMonitor,
     server,
-    workers,
+    db,
     wsServers,
     timeoutMs,
     exit
@@ -58,7 +58,7 @@ export function registerShutdownHandlers({
 export function createShutdownHandler({
   statusMonitor,
   server,
-  workers,
+  db,
   wsServers,
   timeoutMs = 2_000,
   exit = process.exit
@@ -74,7 +74,7 @@ export function createShutdownHandler({
     shutdownPromise = runGracefulShutdown({
       statusMonitor,
       server,
-      workers,
+      db,
       wsServers,
       timeoutMs,
       exit
@@ -87,7 +87,7 @@ export function createShutdownHandler({
 interface RunGracefulShutdownInput {
   statusMonitor: StatusMonitor;
   server: http.Server;
-  workers: WorkerRepository;
+  db: Pick<Database.Database, "close">;
   wsServers?: WsServers;
   timeoutMs: number;
   exit: (code: number) => void;
@@ -96,7 +96,7 @@ interface RunGracefulShutdownInput {
 async function runGracefulShutdown({
   statusMonitor,
   server,
-  workers,
+  db,
   wsServers,
   timeoutMs,
   exit
@@ -150,7 +150,7 @@ async function runGracefulShutdown({
     }
 
     try {
-      workers.close();
+      db.close();
     } catch {
       hadError = true;
     }

@@ -16,7 +16,7 @@ export function createHttpApp(context: ServerContext, guard: RequestGuard): expr
   app.use(requestGuardMiddleware(guard));
   app.use(express.json());
 
-  registerWhisperRoutes(app, context.workers.mailbox, context.whispers);
+  registerWhisperRoutes(app, context.mailbox, context.whispers);
 
   app.use("/api/assets", serveUserAssets(), express.static(resolveAppPath("assets")));
 

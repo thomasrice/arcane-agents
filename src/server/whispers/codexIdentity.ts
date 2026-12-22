@@ -8,7 +8,9 @@ import { applySessionOverrides, getArcaneAgentsPaths, loadResolvedConfig } from 
 import { TmuxAdapter } from "../tmux/tmuxAdapter";
 
 const execFileAsync = promisify(execFile);
-const cannotIdentify = "Cannot verify which Arcane Character owns this Codex conversation. Check the live terminal and its thread title. No mailbox was accessed.";
+const cannotIdentify = process.platform !== "linux"
+  ? "Codex Characters can only use the Whispers commands on Linux, where Arcane can verify which one is calling. No mailbox was accessed."
+  : "Cannot verify which Arcane Character owns this Codex conversation. Check the live terminal and its thread title. No mailbox was accessed.";
 
 interface Client {
   id: string;
@@ -124,8 +126,8 @@ export class CodexWindowIndex {
   private checkedAt = 0;
   private previous = "";
 
-  constructor(private readonly tmux: TmuxAdapter, cacheDir: string) {
-    this.file = path.join(cacheDir, indexName);
+  constructor(private readonly tmux: TmuxAdapter, stateDir: string) {
+    this.file = path.join(stateDir, indexName);
   }
 
   async refresh(): Promise<void> {
@@ -153,7 +155,7 @@ export class CodexWindowIndex {
 
 async function codexIdentity(threadId: string, session?: string): Promise<Binding> {
   const paths = getArcaneAgentsPaths(session);
-  const file = path.join(paths.cacheDir, indexName);
+  const file = path.join(paths.stateDir, indexName);
   let bindings: Binding[] | undefined;
   try {
     const age = Date.now() - fs.statSync(file).mtimeMs;

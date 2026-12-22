@@ -106,6 +106,6 @@ export async function bootstrap(sessionName?: string): Promise<void> {
     statusMonitor: context.statusMonitor,
     server,
     wsServers,
-    workers: context.workers
+    db: context.db
   });
 }

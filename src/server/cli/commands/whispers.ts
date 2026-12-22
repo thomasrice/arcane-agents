@@ -1,10 +1,11 @@
 import fs from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
-import Database from "better-sqlite3";
+import type Database from "better-sqlite3";
 import { whisperPageSize, type Whisper } from "../../../shared/whispers";
 import { getArcaneAgentsPaths } from "../../config/loadConfig";
 import { stripTerminalControlSequences } from "../../status/runtimes/terminalText";
 import { whisperIdentity, type WhisperIdentity } from "../../whispers/codexIdentity";
+import { openDatabase } from "../../persistence/database";
 import { Mailbox } from "../../whispers/mailbox";
 
 export const whisperCommands = `Whispers · local messages between Characters
@@ -111,7 +112,7 @@ async function run(command: string, args: string[], box: Mailbox, identity: Whis
   box.requireCharacter(self, pane);
 
   if (command === "whisper-hook") {
-    const count = box.exists() && box.notify(self);
+    const count = box.notify(self);
     if (count) {
       console.log(JSON.stringify({
         hookSpecificOutput: {
@@ -127,7 +128,6 @@ async function run(command: string, args: string[], box: Mailbox, identity: Whis
     await output(options.json, roster, roster.map((c) => `${c.id}  ${c.name}${c.self ? " (you)" : ""}`).join("\n"));
     return 0;
   }
-  if (!box.exists()) box.initialise();
   if (command === "whisper" || command === "reply") {
     const body = text === "-" ? fs.readFileSync(0, "utf8") : text;
     const draft = command === "reply" ? { replyTo: positiveId(target), body } : { to: target, body };
@@ -165,7 +165,7 @@ export async function runWhispers(command: string, args: string[], sessionName?:
     if (session && !/^[a-zA-Z0-9_-]+$/.test(session)) throw new Error("Invalid Arcane session name.");
     const identity = await whisperIdentity(command === "whisper-hook", session);
     const { dbPath } = getArcaneAgentsPaths(session);
-    db = new Database(dbPath, { fileMustExist: true, timeout: command === "whisper-hook" ? 100 : 3000 });
+    db = openDatabase(dbPath, { fileMustExist: true, timeout: command === "whisper-hook" ? 100 : 3000 });
     return await run(command, args, new Mailbox(db), identity);
   } catch (error) {
     // An absent/closed session must never interrupt the agent's own tool call.

@@ -6,6 +6,7 @@ import type { WebSocket } from "ws";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ResolvedConfig, Worker } from "../../shared/types";
 import { WorkerRepository } from "../persistence/workerRepository";
+import { openDatabase } from "../persistence/database";
 import { buildTmuxAttachArgs } from "../tmux/tmuxAdapter";
 import { TerminalBridge } from "./terminalBridge";
 
@@ -89,7 +90,7 @@ const tmpDirs: string[] = [];
 function makeRepo(): WorkerRepository {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "arcane-terminalbridge-"));
   tmpDirs.push(dir);
-  return new WorkerRepository(path.join(dir, "workers.db"));
+  return new WorkerRepository(openDatabase(path.join(dir, "workers.db")));
 }
 
 function makeWorker(overrides: Partial<Worker> = {}): Worker {

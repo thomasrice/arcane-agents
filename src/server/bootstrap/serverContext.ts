@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import type Database from "better-sqlite3";
 import type { ResolvedConfig } from "../../shared/types";
 import type { DirectDelivery } from "../../shared/whispers";
 import { describeMapProblem } from "../assets/mapCatalog";
@@ -6,11 +7,13 @@ import { createDefaultConfig } from "../config/schema";
 import { DiscoveryService } from "../config/discovery";
 import { applySessionOverrides, getArcaneAgentsPaths, loadResolvedConfig } from "../config/loadConfig";
 import { OrchestratorService } from "../orchestrator/orchestratorService";
+import { openDatabase } from "../persistence/database";
 import { WorkerRepository } from "../persistence/workerRepository";
 import { StatusMonitor } from "../status/statusMonitor";
 import { TmuxAdapter } from "../tmux/tmuxAdapter";
 import { directDeliveryTmuxVersion, readTmuxVersion, supportsDirectDelivery } from "../tmux/tmuxVersion";
 import { CodexWindowIndex } from "../whispers/codexIdentity";
+import { Mailbox } from "../whispers/mailbox";
 import { WhisperMonitor } from "../whispers/whisperMonitor";
 import { RealtimeHub } from "../ws/realtimeHub";
 import { TerminalBridge } from "../ws/terminalBridge";
@@ -18,7 +21,9 @@ import { TerminalBridge } from "../ws/terminalBridge";
 export interface ServerContext {
   paths: ReturnType<typeof getArcaneAgentsPaths>;
   config: ResolvedConfig;
+  db: Database.Database;
   workers: WorkerRepository;
+  mailbox: Mailbox;
   tmux: TmuxAdapter;
   orchestrator: OrchestratorService;
   hub: RealtimeHub;
@@ -31,7 +36,6 @@ export async function createServerContext(sessionName?: string): Promise<ServerC
   const paths = getArcaneAgentsPaths(sessionName);
   fs.mkdirSync(paths.configDir, { recursive: true });
   fs.mkdirSync(paths.stateDir, { recursive: true });
-  fs.mkdirSync(paths.cacheDir, { recursive: true });
 
   const baseConfig = applySessionOverrides(loadResolvedConfig(paths), sessionName);
   const mapProblem = describeMapProblem(baseConfig.map);
@@ -46,7 +50,9 @@ export async function createServerContext(sessionName?: string): Promise<ServerC
     console.warn(`[arcane-agents] ${warning}`);
   }
 
-  const workers = new WorkerRepository(paths.dbPath);
+  const db = openDatabase(paths.dbPath);
+  const workers = new WorkerRepository(db);
+  const mailbox = new Mailbox(db);
   const tmux = new TmuxAdapter(baseConfig.backend.tmux, sessionName);
   await tmux.ensureManagedDefaults();
   const orchestrator = new OrchestratorService(baseConfig, workers, tmux);
@@ -69,8 +75,8 @@ export async function createServerContext(sessionName?: string): Promise<ServerC
   }
 
   const directDelivery = await resolveDirectDelivery(baseConfig);
-  const whispers = new WhisperMonitor(workers, hub, tmux, directDelivery);
-  const codexWindows = new CodexWindowIndex(tmux, paths.cacheDir);
+  const whispers = new WhisperMonitor(workers, mailbox, hub, tmux, directDelivery);
+  const codexWindows = new CodexWindowIndex(tmux, paths.stateDir);
   const statusMonitor = new StatusMonitor({
     onPollComplete: (decisionFor) => {
       void codexWindows.refresh();
@@ -100,7 +106,9 @@ export async function createServerContext(sessionName?: string): Promise<ServerC
   return {
     paths,
     config: baseConfig,
+    db,
     workers,
+    mailbox,
     tmux,
     orchestrator,
     hub,

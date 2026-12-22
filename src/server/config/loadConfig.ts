@@ -11,7 +11,6 @@ interface ArcaneAgentsPaths {
   localOverridePath: string;
   stateDir: string;
   dbPath: string;
-  cacheDir: string;
 }
 
 type JsonObject = Record<string, unknown>;
@@ -56,8 +55,7 @@ export function getArcaneAgentsPaths(sessionName?: string): ArcaneAgentsPaths {
     configPath: path.join(configDir, "config.yaml"),
     localOverridePath: path.join(configDir, "config.local.yaml"),
     stateDir,
-    dbPath: path.join(stateDir, "arcane-agents.db"),
-    cacheDir: resolveUserPath("~/.cache/arcane-agents")
+    dbPath: path.join(stateDir, "arcane-agents.db")
   };
 }
 

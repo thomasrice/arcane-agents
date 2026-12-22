@@ -5,10 +5,12 @@ import type { WorkerRepository } from "../persistence/workerRepository";
 import type { WorkerStatusDecision } from "../status/decide";
 import type { TmuxAdapter } from "../tmux/tmuxAdapter";
 import type { RealtimeHub } from "../ws/realtimeHub";
+import type { Mailbox } from "./mailbox";
+import { deliverToPrompt, type DeliverableRuntime } from "./promptDelivery";
 
 type DecisionFor = (id: string) => WorkerStatusDecision | undefined;
 
-function idleRuntime(decision?: WorkerStatusDecision): "claude" | "codex" | undefined {
+function idleRuntime(decision?: WorkerStatusDecision): DeliverableRuntime | undefined {
   if (decision?.status !== "idle") return;
   const f = decision.facts;
   if ((f.runtime !== "claude" && f.runtime !== "codex") || f.command !== f.runtime) return;
@@ -25,13 +27,14 @@ export class WhisperMonitor {
 
   constructor(
     private readonly workers: WorkerRepository,
+    private readonly mailbox: Mailbox,
     private readonly hub: RealtimeHub,
     private readonly tmux: TmuxAdapter,
     private readonly directDelivery: DirectDelivery
   ) {}
 
   summary(): WhisperSummary {
-    return { ...this.workers.mailbox.summary(), directDelivery: this.directDelivery };
+    return { ...this.mailbox.summary(), directDelivery: this.directDelivery };
   }
 
   // The CLI writes directly to SQLite. Coalesce the writes for each commit.
@@ -75,17 +78,17 @@ export class WhisperMonitor {
       if (!runtime) continue;
       const worker = this.workers.getWorker(id);
       if (worker?.status !== "idle") continue;
-      const message = this.workers.mailbox.nextDelivery(id);
+      const message = this.mailbox.nextDelivery(id);
       if (!message) continue;
       const pane = worker.tmuxRef.pane;
       this.checking.add(id);
-      void this.tmux.wakeForWhispers(pane, message, runtime, () => {
+      void deliverToPrompt((args, stdin) => this.tmux.run(args, stdin), pane, message, runtime, () => {
         const current = this.workers.getWorker(id);
         return current?.status === "idle" && current.tmuxRef.pane === pane &&
-          this.workers.mailbox.nextDelivery(id)?.id === message.id;
+          this.mailbox.nextDelivery(id)?.id === message.id;
       }).then((sent) => {
         if (!sent) return;
-        this.workers.mailbox.recordDelivery(message);
+        this.mailbox.recordDelivery(message);
         this.refresh();
       }).catch(() => {
         // The pane can vanish mid-capture. Leave the mail pending.

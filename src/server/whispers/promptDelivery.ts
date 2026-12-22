@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { Whisper } from "../../shared/whispers";
-import { claudeAdapter } from "../status/runtimes/claude";
-import { codexAdapter } from "../status/runtimes/codex";
+import { adapterForRuntime } from "../status/runtimes/adapter";
+import type { TmuxAdapter } from "../tmux/tmuxAdapter";
 import { stripTerminalControlSequences } from "../status/runtimes/terminalText";
 
-type Runtime = "codex" | "claude";
+/** Agents whose empty prompt can be recognised with certainty. */
+export type DeliverableRuntime = "codex" | "claude";
 
 function feedback(message: Whisper): string {
   const sender = JSON.stringify(message.senderName);
@@ -29,7 +30,7 @@ const stamp = [
   "#{window_panes}", "#{bracket_paste_flag}", "#{cursor_x}", "#{cursor_y}", "#{window_active_clients}", "#{pane_output_generation}"
 ].join("|");
 
-function blankPrompt(runtime: Runtime, raw: string[], row: number): boolean {
+function blankPrompt(runtime: DeliverableRuntime, raw: string[], row: number): boolean {
   if (row < 1 || row + 1 >= raw.length) return false;
   const lines = raw.map(stripTerminalControlSequences);
   const rule = /^─{10,}$/u;
@@ -39,8 +40,7 @@ function blankPrompt(runtime: Runtime, raw: string[], row: number): boolean {
   const shaded = runtime === "codex" && lines[row - 1] === "" && lines[row + 1] === "" &&
     raw[row - 1].includes("\x1b[48;") && raw[row].includes("\x1b[48;");
   if (!ruled && !shaded) return false;
-  const adapter = runtime === "codex" ? codexAdapter : claudeAdapter;
-  const signals = adapter.detect(lines.join("\n"));
+  const signals = adapterForRuntime(runtime).detect(lines.join("\n"));
   if (!signals.prompt || signals.active || signals.awaitingInput || signals.awaitingApproval) return false;
   if (/esc to interrupt|enter to select|-- NORMAL --|queued follow-up/i.test(lines.slice(row - 3).join("\n"))) return false;
 
@@ -53,11 +53,12 @@ function blankPrompt(runtime: Runtime, raw: string[], row: number): boolean {
     raw[row].includes(" \x1b[2m" + hint + "\x1b[0m");
 }
 
-export async function wakeForWhispers(
-  run: (args: string[], stdin?: string) => Promise<string>,
+/** Types one Whisper into an idle, empty prompt. Resolves false, sending nothing, if it cannot be sure. */
+export async function deliverToPrompt(
+  run: TmuxAdapter["run"],
   pane: string,
   message: Whisper,
-  runtime: Runtime,
+  runtime: DeliverableRuntime,
   stillPending: () => boolean
 ): Promise<boolean> {
   const workerId = message.recipientId;

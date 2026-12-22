@@ -35,7 +35,7 @@ src/
     platform/     #   Cross-platform shell helpers (findExecutable, shellQuote) + clipboard/WSL detection
     whispers/     #   Messages between Characters: SQLite mailbox, direct delivery to idle prompts, Codex identity
     ws/           #   Realtime broadcast hub + node-pty terminal bridge (WebSocket <-> PTY)
-    persistence/  #   better-sqlite3 worker repository
+    persistence/  #   better-sqlite3 schema migrations and worker repository
     config/       #   YAML config load + schema, project discovery
     assets/       #   Avatar, character-sprite, and voice-line catalogues
     setup/        #   Prerequisite checks
