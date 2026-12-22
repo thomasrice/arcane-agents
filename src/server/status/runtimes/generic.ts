@@ -22,9 +22,9 @@ export const genericAdapter: RuntimeAdapter = {
   captureLines,
   freshnessWindowMs,
   spawnGraceMs: undefined,
-  matches() {
-    return false;
-  },
+  namePattern: undefined,
+  processPattern: undefined,
+  activeFallback: undefined,
   detect(): RuntimeSignals {
     return noSignals;
   }

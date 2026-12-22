@@ -19,7 +19,9 @@ export type ActivityTool =
 
 export type ConfigurableWorkerStatus = Exclude<WorkerStatus, "stopped">;
 
-export type AgentRuntimeId = "claude" | "codex" | "opencode" | "omp" | "antigravity";
+/** Every agent CLI Arcane recognises, in the order they are tried. See docs/adding-a-runtime.md. */
+export const agentRuntimeIds = ["claude", "opencode", "codex", "omp", "antigravity"] as const;
+export type AgentRuntimeId = (typeof agentRuntimeIds)[number];
 
 export interface PromptSignature {
   id: string;

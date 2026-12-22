@@ -21,7 +21,7 @@ import type {
   TranscriptHealth,
   TranscriptMatchStrength
 } from "./claudeTranscript/types";
-import { isLikelyClaudeSession } from "./runtimes/claude";
+import { claudeAdapter, isNamedAfter } from "./runtimes/adapter";
 
 export type { ClaudeStatusSnapshot, TranscriptHealth } from "./claudeTranscript/types";
 
@@ -84,7 +84,7 @@ export class ClaudeTranscriptTracker {
     panePid?: number,
     paneContext?: ClaudeTranscriptPollContext
   ): Promise<ClaudeTranscriptPollResult> {
-    if (!isLikelyClaudeSession(worker, paneCurrentCommand.toLowerCase())) {
+    if (!isNamedAfter(claudeAdapter, worker, paneCurrentCommand.toLowerCase())) {
       this.states.delete(worker.id);
       this.projectRootsByWorker.delete(worker.id);
       return { snapshot: undefined, health: "absent" };

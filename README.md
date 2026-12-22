@@ -392,6 +392,8 @@ projects:
 
 Each runtime requires a `command` array and `label`. `freshnessWindowMs` optionally overrides the generic idle-detection window for a custom runtime; known agent runtimes use adapter-specific windows.
 
+To teach Arcane to recognise another agent CLI, see [Adding an agent runtime](docs/adding-a-runtime.md).
+
 ```yaml
 runtimes:
   pipeline:

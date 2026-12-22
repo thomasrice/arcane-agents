@@ -1,28 +1,19 @@
 import { resolveWorker } from "../resolveWorker";
 import YAML from "yaml";
-import type { PromptSignature, ResolvedConfig, Worker } from "../../shared/types";
+import type { AgentRuntimeId, PromptSignature, ResolvedConfig, Worker } from "../../shared/types";
+import { agentRuntimeIds } from "../../shared/types";
 import { applySessionOverrides, getArcaneAgentsPaths, loadResolvedConfig } from "../config/loadConfig";
 import { apiBaseUrl } from "./serverApi";
 import { parseActivity } from "../status/activityParser";
-import {
-  antigravityAdapter,
-  claudeAdapter,
-  codexAdapter,
-  ompAdapter,
-  openCodeAdapter,
-  resolveRuntimeAdapter,
-  type RuntimeAdapter
-} from "../status/runtimes/adapter";
+import { adapterForRuntime, isAgentRuntimeId, resolveRuntimeAdapter } from "../status/runtimes/adapter";
 import { TmuxAdapter } from "../tmux/tmuxAdapter";
 import { appendPromptSignature } from "./learnPromptConfig";
 import { generatePromptPatterns } from "./learnPromptGenerator";
 import { promptConfirm } from "./prompts";
 
-type LearnPromptRuntime = "claude" | "codex" | "opencode" | "omp" | "antigravity";
-
 export interface LearnPromptOptions {
   worker: string;
-  runtime?: LearnPromptRuntime;
+  runtime?: AgentRuntimeId;
   id?: string;
   dryRun: boolean;
   yes: boolean;
@@ -31,7 +22,7 @@ export interface LearnPromptOptions {
 
 interface LearnPromptResult {
   workerId: string;
-  runtime: LearnPromptRuntime;
+  runtime: AgentRuntimeId;
   signature: PromptSignature;
   localOverridePath: string;
   written: boolean;
@@ -144,7 +135,7 @@ export async function runLearnPrompt(
 
 export function parseLearnPromptOptions(args: string[]): LearnPromptOptions {
   let worker: string | undefined;
-  let runtime: LearnPromptRuntime | undefined;
+  let runtime: AgentRuntimeId | undefined;
   let id: string | undefined;
   let dryRun = false;
   let yes = false;
@@ -159,7 +150,7 @@ export function parseLearnPromptOptions(args: string[]): LearnPromptOptions {
       }
       if (arg === "--runtime") {
         if (runtime !== undefined) throw new Error("--runtime may only be supplied once.");
-        if (!isRuntime(value)) throw new Error("--runtime must be one of: claude, codex, opencode, omp, antigravity.");
+        if (!isAgentRuntimeId(value)) throw new Error(`--runtime must be one of: ${agentRuntimeIds.join(", ")}.`);
         runtime = value;
       } else {
         if (id !== undefined) throw new Error("--id may only be supplied once.");
@@ -202,34 +193,19 @@ async function fetchCurrentWorkers(config: ResolvedConfig): Promise<Worker[]> {
 }
 
 function resolveRuntimeId(
-  requestedRuntime: LearnPromptRuntime | undefined,
+  requestedRuntime: AgentRuntimeId | undefined,
   worker: Worker,
   currentCommand: string,
   capturedPane: string
-): LearnPromptRuntime {
+): AgentRuntimeId {
   if (requestedRuntime) {
     return requestedRuntime;
   }
   const adapter = resolveRuntimeAdapter(worker, currentCommand.toLowerCase(), undefined, capturedPane);
   if (adapter.id === "generic") {
-    throw new Error("Could not determine the runtime for this worker. Re-run with --runtime claude|codex|opencode|omp|antigravity.");
+    throw new Error(`Could not determine the runtime for this worker. Re-run with --runtime ${agentRuntimeIds.join("|")}.`);
   }
   return adapter.id;
-}
-
-function adapterForRuntime(runtime: LearnPromptRuntime): RuntimeAdapter {
-  switch (runtime) {
-    case "claude":
-      return claudeAdapter;
-    case "codex":
-      return codexAdapter;
-    case "opencode":
-      return openCodeAdapter;
-    case "omp":
-      return ompAdapter;
-    case "antigravity":
-      return antigravityAdapter;
-  }
 }
 
 function ensureUniqueId(id: string, signatures: readonly PromptSignature[]): void {
@@ -267,10 +243,6 @@ function reportFailure(error: unknown, json: boolean, dependencies: LearnPromptD
 function formatPreview(value: { signature: PromptSignature; localOverridePath: string }): string {
   const addition = YAML.stringify({ status: { extraPromptSignatures: [value.signature] } }).trimEnd();
   return `[arcane-agents] proposed config.local.yaml addition:\n${addition}\ntarget: ${value.localOverridePath}`;
-}
-
-function isRuntime(value: string): value is LearnPromptRuntime {
-  return value === "claude" || value === "codex" || value === "opencode" || value === "omp" || value === "antigravity";
 }
 
 function isWorkersPayload(value: unknown): value is { workers: Worker[] } {

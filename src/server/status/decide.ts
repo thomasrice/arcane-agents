@@ -2,10 +2,9 @@ import type { Worker } from "../../shared/types";
 import type { PaneObservation } from "./paneObservation";
 import type { ParsedActivity } from "./activityParser";
 import type { ClaudeStatusSnapshot, ClaudeTranscriptAttachment, TranscriptHealth } from "./claudeTranscriptTracker";
-import type { AgentRuntimeProcess, KnownAgentRuntime } from "./runtimes/runtimeProcess";
+import type { AgentRuntimeProcess } from "./runtimes/runtimeProcess";
 import type { CustomStatusRuleMatch } from "./customStatusRules";
-import type { RuntimeAdapter, RuntimeAdapterId, RuntimeSignals } from "./runtimes/adapter";
-import { preferOpenCodeSpecificActivityText } from "./runtimes/openCode";
+import { adapterForRuntime, type RuntimeAdapter, type RuntimeAdapterId, type RuntimeSignals } from "./runtimes/adapter";
 import { buildWorkerSignals, type EvaluateWorkerStatusInput, type WorkerSignals } from "./collectSignals";
 
 // ---------------------------------------------------------------------------
@@ -78,9 +77,8 @@ const shellCommands = new Set(["bash", "zsh", "fish", "sh", "nu", "pwsh"]);
 
 /**
  * The fully-derived view the decision logic works over: the collected
- * WorkerSignals plus the time-relative windows computed from `nowMs`. The
- * per-runtime convenience booleans are read directly off the single resolved
- * adapter + its detected signals.
+ * WorkerSignals plus the time-relative windows computed from `nowMs`. Nothing
+ * here names a runtime: differences between agents live on their adapters.
  */
 interface DecisionContext {
   worker: Worker;
@@ -99,27 +97,8 @@ interface DecisionContext {
   activeClaudeTask: string | undefined;
   activeRuntimeProcess: AgentRuntimeProcess | undefined;
   hasLiveGenericProcess: boolean;
-  hasClaudePromptSignal: boolean;
-  hasClaudeProgressSignal: boolean;
-  hasClaudeInputPrompt: boolean;
-  hasOpenCodePromptSignal: boolean;
-  hasOpenCodeActiveSignal: boolean;
-  hasCodexPromptSignal: boolean;
-  hasCodexApprovalPrompt: boolean;
-  hasCodexInputPrompt: boolean;
-  hasCodexActiveSignal: boolean;
-  hasOmpPromptSignal: boolean;
-  hasOmpActiveSignal: boolean;
-  hasOmpInputPrompt: boolean;
-  hasAntigravityPromptSignal: boolean;
-  hasAntigravityActiveSignal: boolean;
-  hasAntigravityInputPrompt: boolean;
-  hasAntigravityBackgroundWork: boolean;
-  isClaudeSession: boolean;
-  isOpenCodeSession: boolean;
-  isCodexSession: boolean;
-  isOmpSession: boolean;
-  isAntigravitySession: boolean;
+  /** The agent will resume by itself, and its screen changed recently enough to believe it. */
+  hasBackgroundWork: boolean;
   outputQuietForMs: number;
   commandQuietForMs: number;
   workerAgeMs: number;
@@ -145,11 +124,6 @@ type ParserErrorClassification = "none" | "recoverable" | "fatal";
 
 function toDecisionContext(worker: Worker, signals: WorkerSignals, nowMs: number): DecisionContext {
   const runtimeId = signals.runtime.id;
-  const isClaudeSession = runtimeId === "claude";
-  const isOpenCodeSession = runtimeId === "opencode";
-  const isCodexSession = runtimeId === "codex";
-  const isOmpSession = runtimeId === "omp";
-  const isAntigravitySession = runtimeId === "antigravity";
   const rs = signals.runtimeSignals;
   const hasLiveGenericProcess =
     runtimeId === "generic" &&
@@ -178,28 +152,7 @@ function toDecisionContext(worker: Worker, signals: WorkerSignals, nowMs: number
     activeClaudeTask: rs.activeTask,
     activeRuntimeProcess: signals.activeRuntimeProcess,
     hasLiveGenericProcess,
-    hasClaudePromptSignal: isClaudeSession && rs.prompt,
-    hasClaudeProgressSignal: isClaudeSession && rs.active,
-    hasClaudeInputPrompt: isClaudeSession && Boolean(rs.awaitingInput),
-    hasOpenCodePromptSignal: isOpenCodeSession && rs.prompt,
-    hasOpenCodeActiveSignal: isOpenCodeSession && rs.active,
-    hasCodexPromptSignal: isCodexSession && rs.prompt,
-    hasCodexApprovalPrompt: isCodexSession && Boolean(rs.awaitingApproval),
-    hasCodexInputPrompt: isCodexSession && Boolean(rs.awaitingInput),
-    hasCodexActiveSignal: isCodexSession && rs.active,
-    hasOmpPromptSignal: isOmpSession && rs.prompt,
-    hasOmpActiveSignal: isOmpSession && rs.active,
-    hasOmpInputPrompt: isOmpSession && Boolean(rs.awaitingInput),
-    hasAntigravityPromptSignal: isAntigravitySession && rs.prompt,
-    hasAntigravityActiveSignal: isAntigravitySession && rs.active,
-    hasAntigravityInputPrompt: isAntigravitySession && Boolean(rs.awaitingInput),
-    hasAntigravityBackgroundWork:
-      isAntigravitySession && Boolean(rs.backgroundWork) && outputQuietForMs <= backgroundWorkQuietLimitMs,
-    isClaudeSession,
-    isOpenCodeSession,
-    isCodexSession,
-    isOmpSession,
-    isAntigravitySession,
+    hasBackgroundWork: Boolean(rs.backgroundWork) && outputQuietForMs <= backgroundWorkQuietLimitMs,
     outputQuietForMs,
     commandQuietForMs: Math.max(0, nowMs - signals.observation.lastCommandChangeAtMs),
     workerAgeMs,
@@ -273,54 +226,15 @@ function deriveWorkerStatusDecision(context: DecisionContext): WorkerStatusDecis
     });
   }
 
-  if (context.hasClaudeInputPrompt && !context.hasClaudeProgressSignal && !isInteractiveCommand(context)) {
-    pushReason({ code: "claude-input-prompt", message: "Claude is waiting for a question response." });
-    return finalizeDecision(context, {
-      status: "attention",
-      activityText: context.runtimeActivityText ?? "Waiting for input",
-      activityTool: "terminal",
-      activityPath: undefined,
-      confidence: 0.96,
-      reasons,
-      parsedStrongSignal: false
-    });
-  }
-
-  if (context.hasCodexInputPrompt && !context.hasCodexActiveSignal && !isInteractiveCommand(context)) {
-    pushReason({ code: "codex-input-prompt", message: "Codex is waiting for a question response." });
-    return finalizeDecision(context, {
-      status: "attention",
-      activityText: context.runtimeActivityText ?? "Waiting for input",
-      activityTool: "terminal",
-      activityPath: undefined,
-      confidence: 0.96,
-      reasons,
-      parsedStrongSignal: false
-    });
-  }
-
-
-  if (context.hasOmpInputPrompt && !context.hasOmpActiveSignal && !isInteractiveCommand(context)) {
-    pushReason({ code: "omp-input-prompt", message: "oh-my-pi is waiting for a question response." });
-    return finalizeDecision(context, {
-      status: "attention",
-      activityText: context.runtimeActivityText ?? "Waiting for input",
-      activityTool: "terminal",
-      activityPath: undefined,
-      confidence: 0.96,
-      reasons,
-      parsedStrongSignal: false
-    });
-  }
-
-  if (context.hasAntigravityInputPrompt && !context.hasAntigravityActiveSignal && !isInteractiveCommand(context)) {
+  const isParked = !context.runtimeSignals.active && !isInteractiveCommand(context);
+  if (context.runtimeSignals.awaitingInput && isParked) {
     pushReason({
-      code: "antigravity-input-prompt",
-      message: "Antigravity is waiting for a question, permission or trust response."
+      code: `${context.runtime.id}-input-prompt`,
+      message: `${context.runtime.displayName} is waiting for a response.`
     });
     return finalizeDecision(context, {
       status: "attention",
-      activityText: "Waiting for input",
+      activityText: context.runtime.awaitingInputText ?? context.runtimeActivityText ?? "Waiting for input",
       activityTool: "terminal",
       activityPath: undefined,
       confidence: 0.96,
@@ -328,12 +242,15 @@ function deriveWorkerStatusDecision(context: DecisionContext): WorkerStatusDecis
       parsedStrongSignal: false
     });
   }
-  if (context.hasCodexApprovalPrompt && !context.hasCodexActiveSignal && !isInteractiveCommand(context)) {
-    // Only a genuine approval routes to attention. The codex `prompt` signal also
-    // covers the ordinary at-rest input prompt (which merely classifies the pane
-    // as codex); that bare input prompt is NOT an approval, so it falls through to
-    // the idle path and a finished codex reads idle, not attention.
-    pushReason({ code: "codex-approval-prompt", message: "Codex is waiting on an approval or question response." });
+
+  if (context.runtimeSignals.awaitingApproval && isParked) {
+    // Only a genuine approval routes to attention. An adapter's `prompt` signal
+    // also covers the ordinary at-rest input prompt, which falls through to the
+    // idle path so a finished agent reads idle, not attention.
+    pushReason({
+      code: `${context.runtime.id}-approval-prompt`,
+      message: `${context.runtime.displayName} is waiting on an approval.`
+    });
     return finalizeDecision(context, {
       status: "attention",
       activityText: context.runtimeActivityText ?? context.parsed.activity.text ?? "Waiting for approval",
@@ -624,55 +541,40 @@ function collectWorkingEvidence(context: DecisionContext, hasRecoverableParserEr
   }
 
   if (context.activeClaudeTask) {
-    strongReasons.push({ code: "claude-active-task", message: "Claude task summary indicates active work." });
+    strongReasons.push({
+      code: `${context.runtime.id}-active-task`,
+      message: `${context.runtime.displayName} task summary indicates active work.`
+    });
     activityTextCandidates.push(context.activeClaudeTask);
     activityToolCandidates.push("terminal");
   }
 
-  if (context.hasClaudeProgressSignal) {
-    strongReasons.push({ code: "claude-progress-signal", message: "Claude live progress signal detected." });
-    pushMaybe(activityTextCandidates, context.runtimeActivityText);
-  }
-
-  if (context.hasOpenCodeActiveSignal) {
-    strongReasons.push({ code: "opencode-active-signal", message: "OpenCode active execution signal detected." });
-    activityTextCandidates.push(context.runtimeActivityText ?? "Responding");
-    activityToolCandidates.push("terminal");
-  }
-
-  if (context.hasCodexActiveSignal) {
-    strongReasons.push({ code: "codex-active-signal", message: "Codex active execution signal detected." });
-    activityTextCandidates.push(context.runtimeActivityText ?? "Responding");
-    activityToolCandidates.push("terminal");
-  }
-
-  if (context.hasOmpActiveSignal) {
-    strongReasons.push({ code: "omp-active-signal", message: "oh-my-pi active execution signal detected." });
-    activityTextCandidates.push(context.runtimeActivityText ?? "Responding");
-    activityToolCandidates.push("terminal");
-  }
-
-  if (context.hasAntigravityActiveSignal) {
-    strongReasons.push({ code: "antigravity-active-signal", message: "Antigravity active execution signal detected." });
-    activityTextCandidates.push(context.runtimeActivityText ?? "Responding");
-    activityToolCandidates.push("terminal");
-  }
-
-  if (context.hasAntigravityBackgroundWork) {
+  if (context.runtimeSignals.active) {
+    const { id, displayName, activeReasonCode, activeFallback } = context.runtime;
     strongReasons.push({
-      code: "antigravity-background-work",
-      message: "Antigravity ended its turn but resumes when its background work finishes."
+      code: activeReasonCode ?? `${id}-active-signal`,
+      message: `${displayName} active execution signal detected.`
+    });
+    pushMaybe(activityTextCandidates, context.runtimeActivityText ?? activeFallback?.text);
+    activityToolCandidates.push(activeFallback?.tool);
+  }
+
+  if (context.hasBackgroundWork) {
+    strongReasons.push({
+      code: `${context.runtime.id}-background-work`,
+      message: `${context.runtime.displayName} ended its turn but resumes when its background work finishes.`
     });
     activityTextCandidates.push(context.runtimeActivityText ?? "Waiting on background work");
     activityToolCandidates.push("terminal");
   }
 
   if (context.activeRuntimeProcess && !isRuntimeProcessAtRest(context)) {
+    const { displayName } = adapterForRuntime(context.activeRuntimeProcess.runtime);
     strongReasons.push({
       code: "agent-runtime-child-process",
-      message: `${labelRuntime(context.activeRuntimeProcess.runtime)} is still running under the pane shell.`
+      message: `${displayName} is still running under the pane shell.`
     });
-    activityTextCandidates.push(context.runtimeActivityText ?? `${labelRuntime(context.activeRuntimeProcess.runtime)} running`);
+    activityTextCandidates.push(context.runtimeActivityText ?? `${displayName} running`);
     activityToolCandidates.push("terminal");
   }
 
@@ -722,9 +624,7 @@ function collectWorkingEvidence(context: DecisionContext, hasRecoverableParserEr
 
   if (
     context.commandQuietForMs <= commandWarmupWindowMs &&
-    // Launching agy is not a job: counting it as one earns a READY marker before
-    // anything has been asked. Its own screen says when a turn starts.
-    !context.isAntigravitySession &&
+    context.runtime.launchCountsAsWork !== false &&
     !isShellCommand(context.commandLower) &&
     !isInteractiveCommand(context) &&
     !context.parsed.activity.needsInput &&
@@ -785,45 +685,11 @@ function shouldKeepStickyWorking(context: DecisionContext, evidence: WorkingEvid
  * mid-turn. For an interpreter-hosted CLI the runtime process is the pane's own
  * long-lived process, so it stays alive while the agent sits idle at its prompt
  * — counting it there would pin the worker to a permanent false "working".
- * Suppress the child-process signal when the runtime is parked at its prompt
- * (Claude's ❯; Codex's input box) with no active-turn signal. Codex approvals
- * never reach here — they short-circuit to attention earlier.
+ * Suppress the child-process signal when the same runtime shows its prompt. If a
+ * turn is also running, the adapter's own active signal already says so.
  */
 function isRuntimeProcessAtRest(context: DecisionContext): boolean {
-  const runtime = context.activeRuntimeProcess?.runtime;
-
-  if (runtime === "claude") {
-    return context.hasClaudePromptSignal;
-  }
-
-  if (runtime === "codex") {
-    return context.hasCodexPromptSignal && !context.hasCodexActiveSignal;
-  }
-
-  if (runtime === "omp") {
-    return context.hasOmpPromptSignal && !context.hasOmpActiveSignal;
-  }
-
-  if (runtime === "antigravity") {
-    return context.hasAntigravityPromptSignal && !context.hasAntigravityActiveSignal;
-  }
-
-  return false;
-}
-
-function labelRuntime(runtime: KnownAgentRuntime): string {
-  switch (runtime) {
-    case "claude":
-      return "Claude";
-    case "opencode":
-      return "OpenCode";
-    case "codex":
-      return "Codex";
-    case "omp":
-      return "oh-my-pi";
-    case "antigravity":
-      return "Antigravity";
-  }
+  return context.activeRuntimeProcess?.runtime === context.runtime.id && context.runtimeSignals.prompt;
 }
 
 // ---------------------------------------------------------------------------
@@ -835,52 +701,11 @@ function detectPromptDominantIdle(context: DecisionContext): StatusReason | unde
     return undefined;
   }
 
-  if (
-    context.promptSignatureId !== undefined &&
-    context.isClaudeSession &&
-    context.hasClaudePromptSignal &&
-    !context.hasClaudeProgressSignal
-  ) {
+  const isPromptProof = context.runtime.promptProvesIdle !== false || context.promptSignatureId !== undefined;
+  if (context.runtimeSignals.prompt && isPromptProof && !context.runtimeSignals.active && !context.hasBackgroundWork) {
     return {
-      code: "claude-prompt-idle",
-      message: "Claude prompt is visible without a fresh active execution signal.",
-      detail: context.promptSignatureId
-    };
-  }
-
-  if (context.isOpenCodeSession && context.hasOpenCodePromptSignal && !context.hasOpenCodeActiveSignal) {
-    return {
-      code: "opencode-prompt-idle",
-      message: "OpenCode prompt is visible without a fresh active execution signal.",
-      detail: context.promptSignatureId
-    };
-  }
-
-  if (context.isCodexSession && context.hasCodexPromptSignal && !context.hasCodexActiveSignal) {
-    return {
-      code: "codex-prompt-idle",
-      message: "Codex prompt is visible without a fresh active execution signal.",
-      detail: context.promptSignatureId
-    };
-  }
-
-  if (context.isOmpSession && context.hasOmpPromptSignal && !context.hasOmpActiveSignal) {
-    return {
-      code: "omp-prompt-idle",
-      message: "oh-my-pi prompt is visible without a fresh active execution signal.",
-      detail: context.promptSignatureId
-    };
-  }
-
-  if (
-    context.isAntigravitySession &&
-    context.hasAntigravityPromptSignal &&
-    !context.hasAntigravityActiveSignal &&
-    !context.hasAntigravityBackgroundWork
-  ) {
-    return {
-      code: "antigravity-prompt-idle",
-      message: "Antigravity prompt is visible without a fresh active execution signal.",
+      code: `${context.runtime.id}-prompt-idle`,
+      message: `${context.runtime.displayName} prompt is visible without a fresh active execution signal.`,
       detail: context.promptSignatureId
     };
   }
@@ -903,49 +728,17 @@ function detectIdleBlocker(context: DecisionContext, evidence: WorkingEvidence):
   }
 
   if (
-    context.isClaudeSession &&
     context.runtime.spawnGraceMs !== undefined &&
     context.workerAgeMs <= context.runtime.spawnGraceMs &&
     !hasTrustedTranscriptWorkingSignal(context) &&
     !context.activeClaudeTask &&
-    !context.hasClaudeProgressSignal
+    !context.runtimeSignals.active &&
+    !(context.runtime.processEndsSpawnGrace && context.activeRuntimeProcess)
   ) {
     return {
       reason: {
-        code: "claude-spawn-grace-idle",
-        message: "During early Claude spawn grace window without active signals.",
-        detail: `${Math.round(context.workerAgeMs)}ms since worker creation`
-      }
-    };
-  }
-
-  if (
-    context.isOpenCodeSession &&
-    context.runtime.spawnGraceMs !== undefined &&
-    context.workerAgeMs <= context.runtime.spawnGraceMs &&
-    context.transcriptSnapshot?.status !== "working" &&
-    !context.hasOpenCodeActiveSignal
-  ) {
-    return {
-      reason: {
-        code: "opencode-spawn-grace-idle",
-        message: "During early OpenCode spawn grace window without active signals.",
-        detail: `${Math.round(context.workerAgeMs)}ms since worker creation`
-      }
-    };
-  }
-
-  if (
-    context.isCodexSession &&
-    context.runtime.spawnGraceMs !== undefined &&
-    context.workerAgeMs <= context.runtime.spawnGraceMs &&
-    !context.hasCodexActiveSignal &&
-    !context.activeRuntimeProcess
-  ) {
-    return {
-      reason: {
-        code: "codex-spawn-grace-idle",
-        message: "During early Codex spawn grace window without active signals.",
+        code: `${context.runtime.id}-spawn-grace-idle`,
+        message: `During early ${context.runtime.displayName} spawn grace window without active signals.`,
         detail: `${Math.round(context.workerAgeMs)}ms since worker creation`
       }
     };
@@ -955,7 +748,7 @@ function detectIdleBlocker(context: DecisionContext, evidence: WorkingEvidence):
   if (
     context.outputQuietForMs > activeWindowMs &&
     !hasTrustedTranscriptWorkingSignal(context) &&
-    !context.hasAntigravityBackgroundWork &&
+    !context.hasBackgroundWork &&
     !context.hasLiveGenericProcess
   ) {
     return {
@@ -1016,8 +809,8 @@ function resolveWorkingActivity(
     context.worker.activityText
   );
 
-  const activityText = context.isOpenCodeSession
-    ? preferOpenCodeSpecificActivityText(context.worker.activityText, fallbackText)
+  const activityText = context.runtime.preferActivityText
+    ? context.runtime.preferActivityText(context.worker.activityText, fallbackText)
     : fallbackText;
 
   const activityTool = firstDefined<Worker["activityTool"]>(

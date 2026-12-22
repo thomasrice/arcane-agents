@@ -1,4 +1,3 @@
-import type { Worker } from "../../../shared/types";
 import type { RuntimeAdapter, RuntimeSignals } from "./adapter";
 import { findLastMatchingIndex, stripTerminalControlSequences, truncateWithEllipsis } from "./terminalText";
 
@@ -6,7 +5,6 @@ import { findLastMatchingIndex, stripTerminalControlSequences, truncateWithEllip
 // is an interpreter-hosted agent runtime with the same capture/freshness profile.
 const captureLines = 420;
 const freshnessWindowMs = 10_000;
-const spawnGraceMs = 5_000;
 
 const ompSignalWindowLines = 240;
 const ompActiveFreshLineWindow = 12;
@@ -51,10 +49,10 @@ export const ompAdapter: RuntimeAdapter = {
   displayName: "oh-my-pi",
   captureLines,
   freshnessWindowMs,
-  spawnGraceMs,
-  matches(worker, commandLower, wrappedRuntime) {
-    return wrappedRuntime === "omp" || isLikelyOmpSession(worker, commandLower);
-  },
+  spawnGraceMs: undefined,
+  namePattern: /\bomp\b|oh-my-pi/,
+  processPattern: /\bomp\b|oh-my-pi/,
+  activeFallback: { text: "Responding", tool: "terminal" },
   detect(output): RuntimeSignals {
     const signals = detectOmpSignals(output);
     return {
@@ -66,22 +64,6 @@ export const ompAdapter: RuntimeAdapter = {
     };
   }
 };
-
-const ompTokenMatcher = /\bomp\b/;
-
-export function isLikelyOmpSession(worker: Worker, commandLower: string): boolean {
-  const runtimeIdLower = worker.runtimeId.toLowerCase();
-  if (ompTokenMatcher.test(runtimeIdLower) || runtimeIdLower.includes("oh-my-pi")) {
-    return true;
-  }
-
-  const runtimeBinary = worker.command[0]?.toLowerCase() ?? "";
-  if (ompTokenMatcher.test(runtimeBinary) || runtimeBinary.includes("oh-my-pi")) {
-    return true;
-  }
-
-  return ompTokenMatcher.test(commandLower) || commandLower.includes("oh-my-pi");
-}
 
 function detectOmpSignals(output: string): OmpSignals {
   const lines = output

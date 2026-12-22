@@ -1,6 +1,7 @@
 import type { AgentRuntimeId } from "../../../shared/types";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { classifyAgentRuntime } from "./adapter";
 
 const execFileAsync = promisify(execFile);
 const maxProcessTreeDepth = 5;
@@ -8,11 +9,9 @@ const maxProcessTreeDepth = 5;
 const wrappedShellCommands = new Set(["bash", "zsh", "sh"]);
 const interpreterHostCommands = new Set(["node", "bun", "deno", "python", "python3"]);
 
-export type KnownAgentRuntime = AgentRuntimeId;
-
 export interface AgentRuntimeProcess {
   pid: number;
-  runtime: KnownAgentRuntime;
+  runtime: AgentRuntimeId;
   command: string;
   args: string;
 }
@@ -104,14 +103,9 @@ async function findAgentRuntimeProcessAtDepth(parentPid: number, depth: number):
     for (const childPid of childPids) {
       const details = await describeProcess(childPid);
       if (details) {
-        const runtime = classifyAgentRuntime(details.command, details.args);
-        if (runtime) {
-          return {
-            pid: childPid,
-            runtime,
-            command: details.command,
-            args: details.args
-          };
+        const runtimeProcess = toAgentRuntimeProcess(childPid, details);
+        if (runtimeProcess) {
+          return runtimeProcess;
         }
       }
 
@@ -145,43 +139,4 @@ async function describeProcess(pid: number): Promise<{ command: string; args: st
   } catch {
     return undefined;
   }
-}
-
-function classifyAgentRuntime(command: string, args: string): KnownAgentRuntime | undefined {
-  const commandLower = command.trim().toLowerCase();
-  const argsLower = args.trim().toLowerCase();
-  const commandAndArgs = `${commandLower} ${argsLower}`.trim();
-
-  if (
-    commandLower === "claude" ||
-    commandAndArgs.includes("/claude") ||
-    /\bclaude(?:-code)?\b/.test(commandAndArgs)
-  ) {
-    return "claude";
-  }
-
-  if (commandLower === "opencode" || commandAndArgs.includes("opencode")) {
-    return "opencode";
-  }
-
-  if (
-    commandLower === "codex" ||
-    commandAndArgs.includes("@openai/codex") ||
-    commandAndArgs.includes("/bin/codex") ||
-    /\bcodex\b/.test(commandAndArgs)
-  ) {
-    return "codex";
-  }
-
-  // oh-my-pi ships the `omp` binary; its package/path carries "oh-my-pi".
-  if (commandLower === "omp" || commandAndArgs.includes("oh-my-pi") || /\bomp\b/.test(commandAndArgs)) {
-    return "omp";
-  }
-
-  // Antigravity CLI ships the `agy` binary.
-  if (commandLower === "agy" || commandAndArgs.includes("antigravity") || /\bagy\b/.test(commandAndArgs)) {
-    return "antigravity";
-  }
-
-  return undefined;
 }

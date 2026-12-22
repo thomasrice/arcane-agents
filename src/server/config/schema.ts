@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { agentRuntimeIds } from "../../shared/types";
 import type { ResolvedConfig } from "../../shared/types";
 import { promptPatternSafetyError } from "../promptPatternSafety";
 
@@ -27,7 +28,7 @@ const activityToolSchema = z.enum([
   "unknown"
 ]);
 
-const agentRuntimeSchema = z.enum(["claude", "codex", "opencode", "omp", "antigravity"]);
+const agentRuntimeSchema = z.enum(agentRuntimeIds);
 
 const promptSignatureSchema = z
   .object({

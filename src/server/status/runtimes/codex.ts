@@ -1,4 +1,3 @@
-import type { Worker } from "../../../shared/types";
 import type { RuntimeAdapter, RuntimeSignals } from "./adapter";
 import { findLastMatchingIndex, stripTerminalControlSequences, truncateWithEllipsis } from "./terminalText";
 
@@ -71,9 +70,10 @@ export const codexAdapter: RuntimeAdapter = {
   captureLines,
   freshnessWindowMs,
   spawnGraceMs,
-  matches(worker, commandLower, wrappedRuntime) {
-    return wrappedRuntime === "codex" || isLikelyCodexSession(worker, commandLower);
-  },
+  namePattern: /codex/,
+  processPattern: /@openai\/codex|\/bin\/codex|\bcodex\b/,
+  activeFallback: { text: "Responding", tool: "terminal" },
+  processEndsSpawnGrace: true,
   detect(output): RuntimeSignals {
     const signals = detectCodexSignals(output);
     return {
@@ -89,19 +89,6 @@ export const codexAdapter: RuntimeAdapter = {
     };
   }
 };
-
-export function isLikelyCodexSession(worker: Worker, commandLower: string): boolean {
-  if (worker.runtimeId.toLowerCase().includes("codex")) {
-    return true;
-  }
-
-  const runtimeBinary = worker.command[0]?.toLowerCase() ?? "";
-  if (runtimeBinary.includes("codex")) {
-    return true;
-  }
-
-  return commandLower.includes("codex");
-}
 
 function detectCodexSignals(output: string): CodexSignals {
   const lines = output

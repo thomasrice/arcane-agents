@@ -1,13 +1,13 @@
-import type { AgentRuntimeId, Worker } from "../../../shared/types";
+import type { ActivityTool, AgentRuntimeId, Worker } from "../../../shared/types";
+import { agentRuntimeIds } from "../../../shared/types";
 import { antigravityAdapter } from "./antigravity";
 import { claudeAdapter } from "./claude";
 import { codexAdapter } from "./codex";
 import { genericAdapter } from "./generic";
 import { ompAdapter } from "./omp";
 import { openCodeAdapter } from "./openCode";
-import type { KnownAgentRuntime } from "./runtimeProcess";
 
-export type RuntimeAdapterId = "claude" | "codex" | "opencode" | "omp" | "antigravity" | "generic";
+export type RuntimeAdapterId = AgentRuntimeId | "generic";
 
 /**
  * The per-poll signal set a runtime adapter derives from ONE normalisation pass
@@ -25,38 +25,84 @@ export interface RuntimeSignals {
   /** Runtime-native prompt that requires a user response before work can continue. */
   awaitingInput?: boolean;
   /**
-   * Codex-only extension: the parked prompt is specifically a native approval /
-   * permission dialog (routes to attention), as opposed to the ordinary at-rest
-   * input prompt. Every other adapter leaves it undefined.
+   * The parked prompt is specifically a native approval / permission dialog
+   * (routes to attention), as opposed to the ordinary at-rest input prompt.
    */
   awaitingApproval?: boolean;
   /**
-   * Antigravity-only extension: the turn has ended but commands or subagents it
-   * started are still running, and the agent resumes by itself when they finish.
+   * The turn has ended but commands or subagents it started are still running,
+   * and the agent resumes by itself when they finish.
    */
   backgroundWork?: boolean;
 }
 
 /**
- * One adapter owns everything runtime-specific: how many pane lines to capture,
- * the freshness/spawn-grace windows the decision uses, how the worker is
- * recognised, and how to read prompt/active/activity signals from its output.
+ * One adapter owns everything runtime-specific: how the agent is recognised, how
+ * its screen is read, and where it departs from the default status policy. The
+ * decision logic (decide.ts) works only from these fields and never names a
+ * runtime. Reason codes are derived from the id, for example "codex-prompt-idle".
  */
 export interface RuntimeAdapter {
   id: RuntimeAdapterId;
   displayName: string;
+  /** Tested against the lowercase runtime id, launch binary and foreground command. */
+  namePattern: RegExp | undefined;
+  /** Tested against a lowercase "command args" line, to see through shells and interpreters. */
+  processPattern: RegExp | undefined;
   captureLines: number;
   freshnessWindowMs: number;
+  /** A new worker without active signals reads idle for this long after creation. */
   spawnGraceMs: number | undefined;
-  matches(worker: Worker, commandLower: string, wrappedRuntime: KnownAgentRuntime | undefined): boolean;
+  /** The spawn grace ends early once the agent's own process is running. */
+  processEndsSpawnGrace?: boolean;
+  /** Reason code for an active turn; "<id>-active-signal" unless set. */
+  activeReasonCode?: string;
+  /** Activity shown for an active turn when the screen offers no better label. */
+  activeFallback: { text: string; tool: ActivityTool } | undefined;
+  /** Shown while it waits for an answer, when `activityText` describes something else. */
+  awaitingInputText?: string;
+  /** False when the input prompt stays visible mid-turn, so it cannot prove rest. Default true. */
+  promptProvesIdle?: boolean;
+  /** False when starting the CLI should not briefly read as working. Default true. */
+  launchCountsAsWork?: boolean;
+  /** Recognised from screen output only when no other adapter recognises it. */
+  sniffLast?: boolean;
+  /** Chooses between the previous and next activity labels, to avoid losing detail. */
+  preferActivityText?(previous: string | undefined, next: string | undefined): string | undefined;
   detect(output: string): RuntimeSignals;
 }
 
-// Priority order for a definite match. Mirrors the old decision-time precedence
-// (claude -> opencode -> codex) used by the freshness-window and activity-text
-// resolution, so a worker that would have matched multiple `isLikely*` predicates
-// resolves the same way it did before.
-const agentAdapters: RuntimeAdapter[] = [claudeAdapter, openCodeAdapter, codexAdapter, ompAdapter, antigravityAdapter];
+const adaptersById: Record<AgentRuntimeId, RuntimeAdapter> = {
+  claude: claudeAdapter,
+  opencode: openCodeAdapter,
+  codex: codexAdapter,
+  omp: ompAdapter,
+  antigravity: antigravityAdapter
+};
+
+// agentRuntimeIds is in priority order, for a worker more than one adapter matches.
+const agentAdapters = agentRuntimeIds.map((id) => adaptersById[id]);
+const sniffOrder = [...agentAdapters.filter((a) => !a.sniffLast), ...agentAdapters.filter((a) => a.sniffLast)];
+
+export function adapterForRuntime(id: AgentRuntimeId): RuntimeAdapter {
+  return adaptersById[id];
+}
+
+export function isAgentRuntimeId(value: string): value is AgentRuntimeId {
+  return agentRuntimeIds.some((id) => id === value);
+}
+
+/** Whether a worker's configured runtime, launch binary or foreground command names this agent. */
+export function isNamedAfter(adapter: RuntimeAdapter, worker: Worker, commandLower: string): boolean {
+  const names = [worker.runtimeId.toLowerCase(), worker.command[0]?.toLowerCase() ?? "", commandLower];
+  return names.some((name) => adapter.namePattern?.test(name));
+}
+
+/** Identify an agent from a process's command and arguments. */
+export function classifyAgentRuntime(command: string, args: string): AgentRuntimeId | undefined {
+  const line = `${command.trim()} ${args.trim()}`.trim().toLowerCase();
+  return agentRuntimeIds.find((id) => adaptersById[id].processPattern?.test(line));
+}
 
 /**
  * Resolve the single adapter that governs a worker.
@@ -71,68 +117,23 @@ const agentAdapters: RuntimeAdapter[] = [claudeAdapter, openCodeAdapter, codexAd
 export function resolveRuntimeAdapter(
   worker: Worker,
   commandLower: string,
-  wrappedRuntime: KnownAgentRuntime | undefined,
+  wrappedRuntime: AgentRuntimeId | undefined,
   output?: string,
   configuredRuntime?: AgentRuntimeId
 ): RuntimeAdapter {
-  for (const adapter of agentAdapters) {
-    if (adapter.matches(worker, commandLower, wrappedRuntime)) {
-      return adapter;
-    }
+  const named = agentAdapters.find(
+    (adapter) => wrappedRuntime === adapter.id || isNamedAfter(adapter, worker, commandLower)
+  );
+  if (named) {
+    return named;
   }
 
-  if (output !== undefined) {
-    const claudeSignals = claudeAdapter.detect(output);
-    const openCodeSignals = openCodeAdapter.detect(output);
-    const codexSignals = codexAdapter.detect(output);
-    const ompSignals = ompAdapter.detect(output);
-    const antigravitySignals = antigravityAdapter.detect(output);
-
-    // Documented precedence is claude -> opencode -> codex, so Claude is tried
-    // first. But Claude's active detector is bullet-based ("• …") and Codex draws
-    // its rows with the same glyph, so Claude's detect() also fires on a Codex
-    // pane. Claude therefore only wins the sniff when it is the ONLY runtime that
-    // recognises the pane; a runtime-SPECIFIC Codex/OpenCode/omp signal (esc-to-
-    // interrupt, the approval dialog, the status footer, the ctrl+t/ctrl+p hints,
-    // omp's Braille spinner + ⟨esc⟩ / footer meter, agy's mode · model · effort
-    // footer) takes precedence so those
-    // panes are never misread as Claude. (Claude's detect() is side-effect free,
-    // so calling it here to sniff is safe.)
-    if (
-      hasRuntimeSignal(claudeSignals) &&
-      !hasRuntimeSignal(openCodeSignals) &&
-      !hasRuntimeSignal(codexSignals) &&
-      !hasRuntimeSignal(ompSignals) &&
-      !hasRuntimeSignal(antigravitySignals)
-    ) {
-      return claudeAdapter;
-    }
-
-    if (hasRuntimeSignal(openCodeSignals)) {
-      return openCodeAdapter;
-    }
-
-    if (hasRuntimeSignal(codexSignals)) {
-      return codexAdapter;
-    }
-
-    if (hasRuntimeSignal(ompSignals)) {
-      return ompAdapter;
-    }
-
-    if (hasRuntimeSignal(antigravitySignals)) {
-      return antigravityAdapter;
-    }
+  const sniffed = output === undefined ? undefined : sniffOrder.find((adapter) => hasRuntimeSignal(adapter.detect(output)));
+  if (sniffed) {
+    return sniffed;
   }
 
-  if (configuredRuntime !== undefined) {
-    const configuredAdapter = agentAdapters.find((adapter) => adapter.id === configuredRuntime);
-    if (configuredAdapter) {
-      return configuredAdapter;
-    }
-  }
-
-  return genericAdapter;
+  return configuredRuntime === undefined ? genericAdapter : adaptersById[configuredRuntime];
 }
 
 function hasRuntimeSignal(signals: RuntimeSignals): boolean {

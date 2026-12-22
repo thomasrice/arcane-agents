@@ -1,4 +1,3 @@
-import type { Worker } from "../../../shared/types";
 import type { RuntimeAdapter, RuntimeSignals } from "./adapter";
 import {
   findLastMatchingIndex,
@@ -27,9 +26,15 @@ export const claudeAdapter: RuntimeAdapter = {
   captureLines,
   freshnessWindowMs,
   spawnGraceMs,
-  matches(worker, commandLower, wrappedRuntime) {
-    return wrappedRuntime === "claude" || isLikelyClaudeSession(worker, commandLower);
-  },
+  namePattern: /claude/,
+  processPattern: /\/claude|\bclaude\b/,
+  activeReasonCode: "claude-progress-signal",
+  // Claude labels its own progress, so there is nothing to fall back to.
+  activeFallback: undefined,
+  // Its input box stays on screen mid-turn; only a configured signature proves rest.
+  promptProvesIdle: false,
+  // Its "•" rows look like Codex's, so any other runtime's signal wins a sniff.
+  sniffLast: true,
   detect(output): RuntimeSignals {
     const lines = recentClaudeLines(output);
     const signals = detectClaudeSignalsFromLines(lines);
@@ -42,19 +47,6 @@ export const claudeAdapter: RuntimeAdapter = {
     };
   }
 };
-
-export function isLikelyClaudeSession(worker: Worker, commandLower: string): boolean {
-  if (worker.runtimeId.toLowerCase().includes("claude")) {
-    return true;
-  }
-
-  const runtimeBinary = worker.command[0]?.toLowerCase() ?? "";
-  if (runtimeBinary.includes("claude")) {
-    return true;
-  }
-
-  return commandLower.includes("claude");
-}
 
 function detectClaudeSignalsFromLines(lines: string[]): ClaudeSignals {
   const newestIndex = lines.length - 1;

@@ -1,4 +1,3 @@
-import type { Worker } from "../../../shared/types";
 import type { RuntimeAdapter, RuntimeSignals } from "./adapter";
 import { findLastMatchingIndex, stripTerminalControlSequences, truncateWithEllipsis } from "./terminalText";
 
@@ -6,7 +5,6 @@ import { findLastMatchingIndex, stripTerminalControlSequences, truncateWithEllip
 // omp's: a long-lived runtime process with the same capture/freshness profile.
 const captureLines = 420;
 const freshnessWindowMs = 10_000;
-const spawnGraceMs = 5_000;
 
 const agySignalWindowLines = 240;
 const agyFreshLineWindow = 12;
@@ -55,10 +53,15 @@ export const antigravityAdapter: RuntimeAdapter = {
   displayName: "Antigravity",
   captureLines,
   freshnessWindowMs,
-  spawnGraceMs,
-  matches(worker, commandLower, wrappedRuntime) {
-    return wrappedRuntime === "antigravity" || isLikelyAntigravitySession(worker, commandLower);
-  },
+  spawnGraceMs: undefined,
+  namePattern: /\bagy\b|antigravity/,
+  processPattern: /\bagy\b|antigravity/,
+  activeFallback: { text: "Responding", tool: "terminal" },
+  // It can ask a question while background work runs, and the label describes the work.
+  awaitingInputText: "Waiting for input",
+  // Launching agy is not a job: counting it as one earns a READY marker before
+  // anything has been asked. Its own screen says when a turn starts.
+  launchCountsAsWork: false,
   detect(output): RuntimeSignals {
     const signals = detectAgySignals(output);
     return {
@@ -73,22 +76,6 @@ export const antigravityAdapter: RuntimeAdapter = {
     };
   }
 };
-
-const agyTokenMatcher = /\bagy\b/;
-
-export function isLikelyAntigravitySession(worker: Worker, commandLower: string): boolean {
-  const runtimeIdLower = worker.runtimeId.toLowerCase();
-  if (agyTokenMatcher.test(runtimeIdLower) || runtimeIdLower.includes("antigravity")) {
-    return true;
-  }
-
-  const runtimeBinary = worker.command[0]?.toLowerCase() ?? "";
-  if (agyTokenMatcher.test(runtimeBinary) || runtimeBinary.includes("antigravity")) {
-    return true;
-  }
-
-  return agyTokenMatcher.test(commandLower) || commandLower.includes("antigravity");
-}
 
 function detectAgySignals(output: string): AgySignals {
   const rawLines = output.split("\n").slice(-agySignalWindowLines).map((line) => normalizeAgyLine(line));

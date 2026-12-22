@@ -1,4 +1,3 @@
-import type { Worker } from "../../../shared/types";
 import type { RuntimeAdapter, RuntimeSignals } from "./adapter";
 import { findLastMatchingIndex, recentNonEmptyLinesNewestFirst, truncateWithEllipsis } from "./terminalText";
 
@@ -23,9 +22,10 @@ export const openCodeAdapter: RuntimeAdapter = {
   captureLines,
   freshnessWindowMs,
   spawnGraceMs,
-  matches(worker, commandLower, wrappedRuntime) {
-    return wrappedRuntime === "opencode" || isLikelyOpenCodeSession(worker, commandLower);
-  },
+  namePattern: /opencode/,
+  processPattern: /opencode/,
+  activeFallback: { text: "Responding", tool: "terminal" },
+  preferActivityText: preferOpenCodeSpecificActivityText,
   detect(output): RuntimeSignals {
     const signals = detectOpenCodeSignals(output);
     return {
@@ -37,20 +37,7 @@ export const openCodeAdapter: RuntimeAdapter = {
   }
 };
 
-export function isLikelyOpenCodeSession(worker: Worker, commandLower: string): boolean {
-  if (worker.runtimeId.toLowerCase().includes("opencode")) {
-    return true;
-  }
-
-  const runtimeBinary = worker.command[0]?.toLowerCase() ?? "";
-  if (runtimeBinary.includes("opencode")) {
-    return true;
-  }
-
-  return commandLower.includes("opencode");
-}
-
-export function preferOpenCodeSpecificActivityText(
+function preferOpenCodeSpecificActivityText(
   previousActivityText: string | undefined,
   nextActivityText: string | undefined
 ): string | undefined {
