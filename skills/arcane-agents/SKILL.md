@@ -84,4 +84,4 @@ arcane-agents wait --from "Test fixer" --timeout 10m
 
 ## More
 
-`arcane-agents --help` lists every command. If the user runs named sessions, add `--session <name>`.
+`arcane-agents --help` lists every command. If the user runs a named session, add `--session <name>`, and set `ARCANE_AGENTS_API_PORT` to its port if it differs from the config.

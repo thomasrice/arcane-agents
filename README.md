@@ -21,6 +21,8 @@ Run Claude Code, Codex, OpenCode, or any other terminal program as a pixel-art c
 
 Orange means an agent is waiting for you. Gold means it has finished. Everything runs on your own computer, with no account or hosted service.
 
+▶ **[Watch the demo on YouTube](https://youtu.be/vOUcloQTCoQ)**
+
 ## Quick start
 
 ### Let your agent do it
@@ -45,17 +47,9 @@ arcane-agents config edit    # add your projects and agents
 arcane-agents                # start it
 ```
 
-Open [http://127.0.0.1:7600](http://127.0.0.1:7600), then press `+` to start your first agent.
+Open [http://127.0.0.1:7600](http://127.0.0.1:7600), then click the **+** button below the map to start your first agent.
 
 On Windows, run it inside WSL2. To update later, run `npm install -g arcane-agents@latest`.
-
-## See it in action
-
-<p align="center">
-  <video src="https://github.com/user-attachments/assets/b85ee107-17f4-4a78-b546-71951adeabd3" controls width="720"></video>
-</p>
-
-[Watch on YouTube](https://youtu.be/vOUcloQTCoQ)
 
 ## Features
 
@@ -115,7 +109,7 @@ shortcuts:
   - label: App Claude
     project: my-app
     runtime: claude
-    hotkeys: ["Ctrl+Alt+1"]
+    hotkeys: ["Ctrl+Alt+2"]
 ```
 
 Restart Arcane after a change. The [configuration reference](docs/configuration.md) covers everything else.

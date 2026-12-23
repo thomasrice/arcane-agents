@@ -223,7 +223,7 @@ avatars:
     - gothic-witch
 ```
 
-A disabled avatar is excluded from random allocation but remains available when explicitly pinned to a shortcut.
+A disabled avatar is never used. A shortcut that asks for one gets a random avatar instead.
 
 ## Server
 
@@ -249,6 +249,13 @@ arcane-agents start --session side-project  # named session
 arcane-agents start -s experiments
 arcane-agents sessions list
 arcane-agents sessions delete side-project
+```
+
+Two sessions cannot share a port, so give the second one its own when you start it. Commands that talk to the server, such as `spawn`, `list`, and `read`, need the same port:
+
+```bash
+ARCANE_AGENTS_API_PORT=7650 arcane-agents start --session side-project
+ARCANE_AGENTS_API_PORT=7650 arcane-agents list --session side-project
 ```
 
 The default database lives at `~/.local/state/arcane-agents/arcane-agents.db`. Named databases live under `~/.local/state/arcane-agents/sessions/<name>/arcane-agents.db`.

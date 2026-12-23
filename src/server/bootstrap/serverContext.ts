@@ -7,6 +7,7 @@ import { createDefaultConfig } from "../config/schema";
 import { DiscoveryService } from "../config/discovery";
 import { applySessionOverrides, getArcaneAgentsPaths, loadResolvedConfig } from "../config/loadConfig";
 import { OrchestratorService } from "../orchestrator/orchestratorService";
+import { forgetLaunchingAgent } from "../platform/agentSession";
 import { openDatabase } from "../persistence/database";
 import { WorkerRepository } from "../persistence/workerRepository";
 import { StatusMonitor } from "../status/statusMonitor";
@@ -66,6 +67,7 @@ export async function createServerContext(sessionName?: string): Promise<ServerC
   // treats worker-created/worker-updated identically (both upsert), so
   // worker-created is the correct shape for a first-time appearance.
   orchestrator.keepWorkersOnMap();
+  await forgetLaunchingAgent((args) => tmux.run(args));
   const reconciliation = await orchestrator.reconcileWithTmux();
   for (const worker of reconciliation.adoptedWorkers) {
     hub.broadcast({

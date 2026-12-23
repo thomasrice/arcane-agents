@@ -2,7 +2,7 @@ import type { ResolvedConfig, Worker } from "../../../shared/types";
 import { applySessionOverrides, getArcaneAgentsPaths, loadResolvedConfig } from "../../config/loadConfig";
 import { resolveWorker } from "../../resolveWorker";
 import { stripTerminalControlSequences } from "../../status/runtimes/terminalText";
-import { requestServer } from "../serverApi";
+import { apiBaseUrl, requestServer } from "../serverApi";
 
 const listHelp = `Usage:
   arcane-agents list [characters|projects|runtimes] [--json]
@@ -30,15 +30,14 @@ export async function runList(args: string[], sessionName: string | undefined): 
   }
 
   return report(async () => {
-    const config = loadSessionConfig(sessionName);
+    const { config, live } = await connectToSession(sessionName);
     if (kind === "characters") {
-      const { workers } = await requestServer<{ workers: Worker[] }>(config, "/api/workers");
+      const response = await requestServer<{ workers: Worker[] }>(config, "/api/workers");
+      const workers = response.workers.map((worker) => ({ ...worker, status: displayStatus(worker) }));
       print(json, workers, workers.map(describeCharacter), "No Characters yet.");
       return;
     }
 
-    // Ask the server, not the file: it knows discovered projects and is what spawn will use.
-    const live = await requestServer<ResolvedConfig>(config, "/api/config");
     if (kind === "projects") {
       const projects = Object.entries(live.projects).map(([id, { path, label }]) => ({ id, path, label }));
       print(json, projects, projects.map(({ id, path }) => [id, path]), "No projects configured.");
@@ -64,7 +63,7 @@ export async function runRead(args: string[], sessionName: string | undefined): 
   }
 
   return report(async () => {
-    const config = loadSessionConfig(sessionName);
+    const { config } = await connectToSession(sessionName);
     const { workers } = await requestServer<{ workers: Worker[] }>(config, "/api/workers");
     const worker = resolveWorker(workers, query);
     const { text } = await requestServer<{ text: string }>(config, `/api/workers/${encodeURIComponent(worker.id)}/text`);
@@ -72,14 +71,29 @@ export async function runRead(args: string[], sessionName: string | undefined): 
   });
 }
 
-export function loadSessionConfig(sessionName: string | undefined): ResolvedConfig {
-  return applySessionOverrides(loadResolvedConfig(getArcaneAgentsPaths(sessionName)), sessionName);
+/**
+ * The running server's config, which unlike the file includes discovered projects.
+ * Sessions differ only by port, so a named session is checked against what answered.
+ */
+export async function connectToSession(sessionName: string | undefined): Promise<{ config: ResolvedConfig; live: ResolvedConfig }> {
+  const config = applySessionOverrides(loadResolvedConfig(getArcaneAgentsPaths(sessionName)), sessionName);
+  const live = await requestServer<ResolvedConfig>(config, "/api/config");
+  if (sessionName !== undefined && live.backend.tmux.sessionName !== config.backend.tmux.sessionName) {
+    throw new Error(
+      `The server at ${apiBaseUrl(config)} is not running session '${sessionName}'. Set ARCANE_AGENTS_API_PORT to that session's port.`
+    );
+  }
+  return { config, live };
 }
 
-function describeCharacter(worker: Worker): string[] {
-  const ready = worker.completedAt !== undefined && worker.completedAt > (worker.completionReviewedAt ?? "");
-  const status = worker.status === "idle" && ready ? "ready" : worker.status;
-  return [worker.id, worker.displayName ?? worker.name, status, worker.projectId, worker.runtimeId, worker.activityText ?? ""];
+/** The status shown on the map: a finished Character nobody has looked at is "ready". */
+function displayStatus(worker: Worker): string {
+  const unreviewed = worker.completedAt !== undefined && worker.completedAt > (worker.completionReviewedAt ?? "");
+  return worker.status === "idle" && unreviewed ? "ready" : worker.status;
+}
+
+function describeCharacter(worker: Omit<Worker, "status"> & { status: string }): string[] {
+  return [worker.id, worker.displayName ?? worker.name, worker.status, worker.projectId, worker.runtimeId, worker.activityText ?? ""];
 }
 
 function print(json: boolean, data: unknown, rows: string[][], empty: string): void {

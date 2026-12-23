@@ -45,7 +45,7 @@ Ask which projects to add, unless they have said. You can suggest folders you al
 
 If the user says they have an agent that this did not find, use its full path in the config.
 
-Then edit `~/.config/arcane-agents/config.yaml`. The starter file already has `projects`, `runtimes`, `shortcuts`, and `server` sections, so add to those instead of repeating them. Keep anything the user has already added, and include only the agents you found. For example:
+Then edit `~/.config/arcane-agents/config.yaml`. The starter file already has `projects`, `runtimes`, `shortcuts`, and `server` sections, so add to those instead of repeating them. Give every shortcut a different hotkey. Keep anything the user has already added, and include only the agents you found. For example:
 
 ```yaml
 projects:
@@ -70,11 +70,13 @@ shortcuts:
   - label: App Claude
     project: my-app
     runtime: claude
-    hotkeys: ["Ctrl+Alt+1"]
+    hotkeys: ["Ctrl+Alt+2"]
 
 ```
 
-If port 7600 is taken, change `server.port` too. If what is using it is another Arcane that should keep running, also give this one a different `backend.tmux.socketName`.
+If a different program is using port 7600, change `server.port` too.
+
+If the user already runs Arcane, add their projects to that one. Do not start a second Arcane beside it: both would use the same database and mark each other's Characters as unavailable.
 
 - Runtime commands do not go through a shell, so aliases do not work. Use the real program and list each argument separately.
 - If the user has many projects in one folder, use a `discovery` rule instead of listing them. See the [configuration reference](https://github.com/thomasrice/arcane-agents/blob/main/docs/configuration.md).
@@ -96,10 +98,10 @@ sleep 3; arcane-agents list projects
 
 The second command asks the running server, on whichever port you configured, so it should list the user's projects. If it fails, run `arcane-agents` directly to see the error.
 
-Restart the server after changing the config. This does not stop any Characters:
+Restart the server after changing the config. Characters keep running, because they live on a different tmux server. If the user starts Arcane some other way, restart it that way instead:
 
 ```bash
-tmux -L arcane-server kill-server
+tmux -L arcane-server kill-session -t server
 tmux -L arcane-server new-session -d -s server arcane-agents
 ```
 
@@ -116,7 +118,7 @@ This adds the `arcane-agents` skill for Claude Code, Codex, and OpenCode. Other 
 Open `http://127.0.0.1:7600` for the user, or give them the link, with your port if you changed it. Then tell them briefly:
 
 - what you installed and which projects and agents you added
-- to press `+` to start an agent, click a Character to open its terminal, and press `?` for the keyboard shortcuts
+- to click the **+** button below the map to start an agent, click a Character to open its terminal, and press `?` for the keyboard shortcuts
 - that they can ask any new agent session to start or check on Characters
 - how to start Arcane again after a restart of the computer: `tmux -L arcane-server new-session -d -s server arcane-agents`
 

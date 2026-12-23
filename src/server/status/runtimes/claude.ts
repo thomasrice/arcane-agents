@@ -66,7 +66,8 @@ function detectClaudeSignalsFromLines(lines: string[]): ClaudeSignals {
       newestIndex >= 0 &&
       newestIndex - latestPromptIndex <= claudePromptFreshLineWindow,
     awaitingInput:
-      latestInputPromptIndex >= 0 && latestInputPromptIndex > Math.max(latestPromptIndex, latestEchoIndex),
+      endsWithClaudeDialogFooter(lines) ||
+      (latestInputPromptIndex >= 0 && latestInputPromptIndex > Math.max(latestPromptIndex, latestEchoIndex)),
     active:
       latestProgressIndex >= 0 &&
       newestIndex >= 0 &&
@@ -138,10 +139,19 @@ function extractClaudeBulletText(line: string): string | undefined {
   return parentheticalMatch?.[1]?.trim() ?? plainProgressMatch?.[1]?.trim();
 }
 
+/**
+ * The footer of the folder-trust and tool-approval dialogs. An open dialog is always
+ * last on screen, and a narrow panel can wrap its footer onto a second line. Anything
+ * after it means the dialog is history.
+ */
+function endsWithClaudeDialogFooter(lines: string[]): boolean {
+  const footer = [lines.slice(-1), lines.slice(-2)].map((tail) => tail.join(" "));
+  return footer.some((text) => /\b(?:enter to confirm|tab to amend)\b/i.test(text) && /\besc to cancel$/i.test(text)) ||
+    footer.some((text) => /^esc to cancel · tab to amend(?: · [\w+ ]+)*$/i.test(text));
+}
+
 function isClaudeInputPromptLine(line: string): boolean {
-  // Footers of the question, folder-trust and tool-approval dialogs. They stay last
-  // on screen, however many lines the options above them wrap to in a narrow panel.
-  return /Enter to (?:select|confirm).*Esc to cancel/i.test(line) || /\btab to amend\b/i.test(line);
+  return /Enter to select.*Esc to cancel/i.test(line);
 }
 
 function isClaudePromptLine(line: string): boolean {

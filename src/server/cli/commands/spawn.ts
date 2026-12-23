@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import type { Worker } from "../../../shared/types";
 import { apiBaseUrl, requestServer } from "../serverApi";
-import { loadSessionConfig } from "./characters";
+import { connectToSession } from "./characters";
 
 interface SpawnArgs {
   project?: string;
@@ -33,7 +33,7 @@ export async function runSpawn(args: string[], sessionName: string | undefined):
 
   try {
     const parsed = parseSpawnArgs(args);
-    const config = loadSessionConfig(sessionName);
+    const { config } = await connectToSession(sessionName);
     const worker = await requestServer<Worker>(config, "/api/workers/spawn", {
       projectId: parsed.project,
       runtimeId: parsed.runtime,

@@ -27,7 +27,6 @@ interface CodexSignals {
 
 const codexPromptMatchers: RegExp[] = [
   /needs your approval\./i,
-  /^enter continue\b.*\besc back\b/i,
   /^would you like to run the following command\?/i,
   /^would you like to make the following edits\?/i,
   /^do you want to approve network access to /i,
@@ -42,6 +41,9 @@ const codexPromptMatchers: RegExp[] = [
   /^no, and tell codex what to do differently$/i,
   /^cancel this request$/i
 ];
+
+// Folder-trust dialog. It is last on screen while open, so an earlier one is history.
+const codexTrustFooter = /^enter continue\b.*\besc back\b/i;
 
 const codexPromptStatusMatchers: RegExp[] = [
   /\bwaiting on approval\b/i,
@@ -110,9 +112,10 @@ function detectCodexSignals(output: string): CodexSignals {
 
   return {
     approval:
-      latestPromptIndex >= 0 &&
-      newestIndex >= 0 &&
-      newestIndex - latestPromptIndex <= codexPromptFreshLineWindow,
+      codexTrustFooter.test(lines[newestIndex] ?? "") ||
+      (latestPromptIndex >= 0 &&
+        newestIndex >= 0 &&
+        newestIndex - latestPromptIndex <= codexPromptFreshLineWindow),
     question:
       atInputPrompt &&
       latestInputPromptIndex > 0 &&

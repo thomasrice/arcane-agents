@@ -102,9 +102,7 @@ export function loadResolvedConfig(paths = getArcaneAgentsPaths()): ResolvedConf
  */
 function defaultsFor(userConfigs: JsonObject[]): ResolvedConfig {
   const defaults = createDefaultConfig();
-  const hasOwnProjects = userConfigs.some(
-    (config) => Object.keys(config.projects ?? {}).length > 0 || (config.discovery as unknown[] | undefined)?.length
-  );
+  const hasOwnProjects = userConfigs.some((config) => Object.keys(config.projects ?? {}).length > 0);
   const shortcuts = userConfigs.flatMap((config) => (config.shortcuts ?? []) as ResolvedConfig["shortcuts"]);
   const defaultNames = Object.entries(defaults.projects).flatMap(([id, project]) => [id, project.shortName]);
   if (hasOwnProjects && !shortcuts.some((shortcut) => defaultNames.includes(shortcut.project))) {
