@@ -10,10 +10,18 @@ export function handleRequestError(res: Response, error: unknown): void {
     return;
   }
 
-  if (isBodyParseError(error)) {
+  if (hasType(error, "entity.parse.failed")) {
     res.status(400).json({
       error: "Request body must be valid JSON.",
       code: "validation_error"
+    });
+    return;
+  }
+
+  if (hasType(error, "entity.too.large")) {
+    res.status(413).json({
+      error: "That is too large to send.",
+      code: "too_large"
     });
     return;
   }
@@ -24,11 +32,12 @@ export function handleRequestError(res: Response, error: unknown): void {
   });
 }
 
-function isBodyParseError(error: unknown): boolean {
+/** Errors from the body parsers carry a `type`. */
+function hasType(error: unknown, type: string): boolean {
   if (!error || typeof error !== "object") {
     return false;
   }
 
   const record = error as Record<string, unknown>;
-  return record.type === "entity.parse.failed";
+  return record.type === type;
 }

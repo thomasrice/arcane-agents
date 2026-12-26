@@ -32,4 +32,6 @@ Drag-select text in an embedded terminal to copy it to the clipboard of the comp
 
 Over plain `http://<host>:7600`, the modern asynchronous clipboard API is unavailable, so Arcane uses a legacy copy fallback during the mouse gesture. For native clipboard access across a tailnet, expose the local app through HTTPS—for example with Tailscale Serve—add the resulting `*.ts.net` name to `server.allowedHosts`, and browse that URL.
 
+Paste an image into an embedded terminal with your usual paste shortcut, even from another computer. Arcane saves it on the computer running the agent, in `~/.local/state/arcane-agents/pasted-images`, and pastes its path, which Claude Code and Codex attach as an image. Images are deleted after a week.
+
 Programs inside a pane cannot read the viewer's clipboard through this path. Hold `Shift` while dragging to use ordinary browser text selection instead of tmux selection.

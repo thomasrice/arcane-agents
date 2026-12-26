@@ -1,4 +1,4 @@
-import type express from "express";
+import express from "express";
 import type { Response } from "express";
 import { getCharacterManifest } from "../../assets/characterManifest";
 import { listAvatarVoiceLineFiles } from "../../assets/voiceLineCatalog";
@@ -6,8 +6,9 @@ import { RealtimeHub } from "../../ws/realtimeHub";
 import { OrchestratorService } from "../../orchestrator/orchestratorService";
 import type { StatusMonitor } from "../../status/statusMonitor";
 import type { VoiceLineCatalog, Worker } from "../../../shared/types";
-import { notFoundError } from "../appError";
+import { notFoundError, validationError } from "../appError";
 import { asyncRoute } from "../asyncRoute";
+import { pastedImageTypes, savePastedImage } from "../../platform/pastedImages";
 import { readPackageVersion } from "../../utils/appRoot";
 import {
   broadcastInputSchema,
@@ -24,6 +25,7 @@ interface RegisterApiRoutesDeps {
   orchestrator: OrchestratorService;
   hub: RealtimeHub;
   statusMonitor: StatusMonitor;
+  pastedImagesDir: string;
 }
 
 function respondWorker(res: Response, hub: RealtimeHub, worker: Worker): void {
@@ -34,7 +36,10 @@ function respondWorker(res: Response, hub: RealtimeHub, worker: Worker): void {
 // Enough scrollback for a long agent turn without sending megabytes to a phone.
 const workerTextLines = 3000;
 
-export function registerApiRoutes(app: express.Express, { orchestrator, hub, statusMonitor }: RegisterApiRoutesDeps): void {
+export function registerApiRoutes(
+  app: express.Express,
+  { orchestrator, hub, statusMonitor, pastedImagesDir }: RegisterApiRoutesDeps
+): void {
   const packageVersion = readPackageVersion();
 
   app.get("/api/health", (_req, res) => {
@@ -66,6 +71,18 @@ export function registerApiRoutes(app: express.Express, { orchestrator, hub, sta
     };
     res.json(catalog);
   });
+
+  app.post(
+    "/api/pasted-images",
+    express.raw({ type: pastedImageTypes, limit: "25mb" }),
+    asyncRoute(async (req, res) => {
+      const contentType = req.is(pastedImageTypes);
+      if (!contentType || !Buffer.isBuffer(req.body) || req.body.length === 0) {
+        throw validationError("Only PNG, JPEG, GIF, and WebP images can be pasted.", "pasted_image_invalid");
+      }
+      res.json({ path: await savePastedImage(pastedImagesDir, contentType, req.body) });
+    })
+  );
 
   app.get("/api/workers", (_req, res) => {
     res.json({

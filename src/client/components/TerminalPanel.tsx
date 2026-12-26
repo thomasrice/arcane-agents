@@ -2,10 +2,14 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 
 import { ClipboardAddon } from "@xterm/addon-clipboard";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
+import { uploadPastedImage } from "../api";
 import { isMobileLayoutViewport } from "../app/mobileLayout";
+import { useAppStore } from "../state/appStore";
 import { ViewerClipboardProvider } from "../terminal/clipboardProvider";
 import { mapCustomTerminalKey } from "../terminal/customKeys";
+import { attachImagePaste, pasteSequence } from "../terminal/imagePaste";
 import { attachSoftKeyboardInput } from "../terminal/softKeyboardInput";
+import { createTerminalInput, type TerminalInput } from "../terminal/terminalInput";
 import { attachTerminalTouchScroll } from "../terminal/touchScroll";
 
 const tokyoNightTheme = {
@@ -51,6 +55,7 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
   const terminalRef = useRef<Terminal | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
+  const inputRef = useRef<TerminalInput | null>(null);
   const fitRafRef = useRef<number | null>(null);
 
   const focusTerminal = useCallback(() => {
@@ -171,7 +176,31 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
     // ViewerClipboardProvider). Default base64; custom provider so remote/http
     // viewers work and pane programs can never read the clipboard back.
     terminal.loadAddon(new ClipboardAddon(undefined, new ViewerClipboardProvider()));
+    const container = containerRef.current;
+
+    const sendKeys = (data: string): void => inputRef.current?.send(data);
+
+    const imagePaste = attachImagePaste(container, {
+      send: sendKeys,
+      pasteImage: (image) => {
+        const paste = uploadPastedImage(image).then(
+          (path) => pasteSequence(terminal, path),
+          (error: unknown) => {
+            useAppStore
+              .getState()
+              .setErrorText(`Could not paste the image. ${error instanceof Error ? error.message : ""}`);
+            return "";
+          }
+        );
+        inputRef.current?.sendWhenReady(paste);
+      }
+    });
+
     terminal.attachCustomKeyEventHandler((event) => {
+      if (imagePaste.handleKey(event)) {
+        return false;
+      }
+
       const sequence = mapCustomTerminalKey(event);
       if (sequence === undefined) {
         return true;
@@ -180,14 +209,11 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
       event.preventDefault();
       event.stopPropagation();
 
-      const socket = socketRef.current;
-      if (socket?.readyState === WebSocket.OPEN) {
-        socket.send(sequence);
-      }
+      sendKeys(sequence);
 
       return false;
     });
-    terminal.open(containerRef.current);
+    terminal.open(container);
 
     terminal.writeln("Select an agent to connect its terminal.");
 
@@ -199,9 +225,8 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
       scheduleFit();
     });
 
-    observer.observe(containerRef.current);
+    observer.observe(container);
 
-    const container = containerRef.current;
     const detachTouchScroll = attachTerminalTouchScroll(
       container,
       () => container.querySelector(".xterm-rows > div")?.getBoundingClientRect().height || 13,
@@ -211,6 +236,7 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
     const detachSoftKeyboard = attachSoftKeyboardInput(container, terminal);
 
     return () => {
+      imagePaste.detach();
       detachSoftKeyboard();
       detachTouchScroll();
       observer.disconnect();
@@ -246,12 +272,10 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
     const protocol = window.location.protocol === "https:" ? "wss" : "ws";
     const socket = new WebSocket(`${protocol}://${window.location.host}/api/terminal/${workerId}`);
     socketRef.current = socket;
+    const input = createTerminalInput(socket);
+    inputRef.current = input;
 
-    const dataDisposable = terminal.onData((data) => {
-      if (socket.readyState === WebSocket.OPEN) {
-        socket.send(data);
-      }
-    });
+    const dataDisposable = terminal.onData(input.send);
 
     socket.addEventListener("open", () => {
       sendResizeMessage();
@@ -281,6 +305,7 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
       socket.close();
       if (socketRef.current === socket) {
         socketRef.current = null;
+        inputRef.current = null;
       }
     };
   }, [connectionKey, scheduleFit, sendResizeMessage, workerId, workerName]);

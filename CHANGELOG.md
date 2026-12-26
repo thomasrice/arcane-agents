@@ -22,6 +22,7 @@ Changes that affect people using Arcane Agents. Versions follow [semantic versio
 - `arcane-agents list` and `arcane-agents read`, to see Characters and their terminal text from the command line.
 - **Whispers**: Characters can send each other messages, from the terminal or the control room. Idle Claude Code and Codex prompts receive them directly, which needs tmux 3.8 or newer. A delivered message starts a model turn, even with no browser open. To keep every message in the inbox, set `directDelivery: false` under `whispers:` in the config.
 - **Phone support**: a full-screen map with a sliding terminal panel, touch gestures, text selection and copying, and reliable on-screen keyboard input.
+- Paste an image into a terminal when Arcane is open on another computer.
 - **Custom maps and avatars** in `~/.config/arcane-agents/assets/`, which updates never touch. Choose a map with `map: <name>`.
 - **Privacy mode**, which masks Character names on the map and in the roster for screenshots. It does not hide terminal output or message text.
 - `arcane-agents spawn`, to create a Character from the command line with a prompt and avatar, and get a link to it.

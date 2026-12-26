@@ -31,6 +31,17 @@ async function requestJson<T>(input: RequestInfo, init?: RequestInit): Promise<T
   return (await response.json()) as T;
 }
 
+/** Saves an image on the server's machine and returns its path there. */
+export async function uploadPastedImage(image: File): Promise<string> {
+  const { path } = await requestJson<{ path: string }>("/api/pasted-images", {
+    method: "POST",
+    headers: { "Content-Type": image.type },
+    body: image,
+    signal: AbortSignal.timeout(60_000) // Typing waits for this, so it must end.
+  });
+  return path;
+}
+
 export function fetchConfig(): Promise<ResolvedConfig> {
   return requestJson<ResolvedConfig>("/api/config");
 }

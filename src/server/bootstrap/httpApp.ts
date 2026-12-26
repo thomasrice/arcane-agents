@@ -7,6 +7,7 @@ import { requestGuardMiddleware, type RequestGuard } from "../http/requestGuard"
 import { serveUserAssets } from "../http/userAssets";
 import { registerWhisperRoutes } from "../http/routes/whisperRoutes";
 import { registerApiRoutes } from "../http/routes/registerApiRoutes";
+import { expirePastedImages } from "../platform/pastedImages";
 import { resolveAppPath } from "../utils/appRoot";
 import type { ServerContext } from "./serverContext";
 
@@ -20,10 +21,14 @@ export function createHttpApp(context: ServerContext, guard: RequestGuard): expr
 
   app.use("/api/assets", serveUserAssets(), express.static(resolveAppPath("assets")));
 
+  const pastedImagesDir = path.join(context.paths.stateDir, "pasted-images");
+  expirePastedImages(pastedImagesDir);
+
   registerApiRoutes(app, {
     orchestrator: context.orchestrator,
     hub: context.hub,
-    statusMonitor: context.statusMonitor
+    statusMonitor: context.statusMonitor,
+    pastedImagesDir
   });
 
   const clientDistPath = resolveAppPath("dist", "client");
